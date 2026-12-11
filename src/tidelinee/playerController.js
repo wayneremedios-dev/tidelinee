@@ -115,6 +115,7 @@ export class PlayerController {
     if (this.mobile) {
       this.domElement.addEventListener('touchstart', (e) => {
         if (!this.enabled || this.lookMode !== 'touch') return;
+        if (e.target !== this.domElement) return;
         for (const t of e.changedTouches) {
           if (this.lookTouchId === null && t.identifier !== this.joyTouchId && t.clientX > window.innerWidth * 0.28) {
             this.lookTouchId = t.identifier;
@@ -156,8 +157,9 @@ export class PlayerController {
       position: 'fixed',
       left: '20px',
       bottom: 'max(22px, env(safe-area-inset-bottom))',
-      width: '110px',
-      height: '110px',
+      width: '116px',
+      height: '116px',
+      boxSizing: 'border-box',
       borderRadius: '50%',
       background: 'rgba(18, 24, 30, 0.36)',
       border: '1.5px solid rgba(255, 236, 205, 0.26)',
@@ -174,90 +176,101 @@ export class PlayerController {
       position: 'absolute',
       left: '50%',
       top: '50%',
-      width: '42px',
-      height: '42px',
-      marginLeft: '-21px',
-      marginTop: '-21px',
+      width: '44px',
+      height: '44px',
+      marginLeft: '-22px',
+      marginTop: '-22px',
       borderRadius: '50%',
-      background: 'rgba(255, 240, 215, 0.62)',
+      background: 'rgba(255, 240, 215, 0.66)',
       boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
       pointerEvents: 'none',
     });
     zone.appendChild(knob);
     document.body.appendChild(zone);
     this.mobileJoyEl = zone;
+    this.mobileJoyKnob = knob;
     this.joyTouchId = null;
 
     this.joyOrigin = null;
     const updateJoy = (clientX, clientY) => {
       if (!this.joyOrigin) return;
-      const { cx, cy, maxR } = this.joyOrigin;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
-      const d = Math.hypot(dx, dy);
-      if (d > maxR) {
-        dx = (dx / d) * maxR;
-        dy = (dy / d) * maxR;
-      }
-      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      const { centerX, centerY, maxRadius } = this.joyOrigin;
+      const dx = clientX - centerX;
+      const dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
 
-      const rawMag = Math.min(1, d / maxR);
-      const deadzone = 0.12;
-      if (rawMag <= deadzone) {
-        this.joyInput.x = 0;
-        this.joyInput.y = 0;
-        this.joySprint = false;
-      } else {
-        // Smooth cubic response curve for calm thumb nudges
-        const norm = (rawMag - deadzone) / (1 - deadzone);
-        const curved = norm * norm * (0.45 + 0.55 * norm);
-        const ux = d > 1e-4 ? dx / d : 0;
-        const uy = d > 1e-4 ? -dy / d : 0;
-        this.joyInput.x = ux * curved;
-        this.joyInput.y = uy * curved;
-        this.joySprint = rawMag >= 0.85;
-      }
+      const clampedDist = Math.min(dist, maxRadius);
+      const dirX = dist > 0.001 ? dx / dist : 0;
+      const dirY = dist > 0.001 ? dy / dist : 0;
 
-      zone.style.borderColor = this.joySprint ? 'rgba(245, 196, 67, 0.85)' : 'rgba(255, 236, 205, 0.26)';
+      knob.style.transform = `translate(${dirX * clampedDist}px, ${dirY * clampedDist}px)`;
+
+      const mag = Math.min(dist / maxRadius, 1.0);
+      const normMag = mag <= 0.10 ? 0 : (mag - 0.10) / 0.90;
+
+      // UP on screen (dy < 0) = +1.0 forward (W); RIGHT on screen (dx > 0) = +1.0 right (D)
+      this.joyInput.x = dirX * normMag;
+      this.joyInput.y = -dirY * normMag;
+      this.joySprint = mag >= 0.82;
+
+      zone.style.borderColor = this.joySprint ? 'rgba(245, 196, 67, 0.88)' : 'rgba(255, 236, 205, 0.26)';
       zone.style.boxShadow = this.joySprint ? '0 0 16px rgba(245, 196, 67, 0.45)' : 'none';
     };
 
+    const resetJoyState = () => {
+      this.joyTouchId = null;
+      this.joyOrigin = null;
+      this.joySprint = false;
+      knob.style.transform = 'translate(0px, 0px)';
+      zone.style.borderColor = 'rgba(255, 236, 205, 0.26)';
+      zone.style.boxShadow = 'none';
+      this.joyInput.x = 0;
+      this.joyInput.y = 0;
+    };
+
     zone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
       e.stopPropagation();
+      if (!this.enabled) return;
       const t = e.changedTouches[0];
       const rect = zone.getBoundingClientRect();
-      const w = rect.width > 0 ? rect.width : 110;
-      const h = rect.height > 0 ? rect.height : 110;
+      const maxRadius = rect.width > 0 ? Math.min(rect.width, rect.height) * 0.44 : 50;
       this.joyOrigin = {
-        cx: rect.left + w * 0.5,
-        cy: rect.top + h * 0.5,
-        maxR: Math.max(36, w * 0.34) || 55,
+        centerX: rect.left + rect.width * 0.5,
+        centerY: rect.top + rect.height * 0.5,
+        maxRadius: maxRadius || 50,
       };
       this.joyTouchId = t.identifier;
-      updateJoy(t.clientX, t.clientY);
-    }, { passive: true });
-    zone.addEventListener('touchmove', (e) => {
-      e.stopPropagation();
-      for (const t of e.changedTouches) {
-        if (t.identifier === this.joyTouchId) updateJoy(t.clientX, t.clientY);
+      if (!this.hasWalked) {
+        this.hasWalked = true;
+        this.onFirstWalk?.();
       }
-    }, { passive: true });
-    const resetJoy = (e) => {
+      updateJoy(t.clientX, t.clientY);
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (this.joyTouchId === null) return;
       for (const t of e.changedTouches) {
         if (t.identifier === this.joyTouchId) {
-          this.joyTouchId = null;
-          this.joyOrigin = null;
-          this.joySprint = false;
-          knob.style.transform = 'translate(0px, 0px)';
-          zone.style.borderColor = 'rgba(255, 236, 205, 0.26)';
-          zone.style.boxShadow = 'none';
-          this.joyInput.x = 0;
-          this.joyInput.y = 0;
+          e.preventDefault();
+          updateJoy(t.clientX, t.clientY);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    const onWindowTouchEnd = (e) => {
+      if (this.joyTouchId === null) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.joyTouchId) {
+          resetJoyState();
+          break;
         }
       }
     };
-    zone.addEventListener('touchend', resetJoy, { passive: true });
-    zone.addEventListener('touchcancel', resetJoy, { passive: true });
+    window.addEventListener('touchend', onWindowTouchEnd, { passive: false });
+    window.addEventListener('touchcancel', onWindowTouchEnd, { passive: false });
+    this._resetMobileJoy = resetJoyState;
   }
 
   setLookMode(mode) {
@@ -302,6 +315,7 @@ export class PlayerController {
     this.joyInput.y = 0;
     this.arrowLook.x = 0;
     this.arrowLook.y = 0;
+    this._resetMobileJoy?.();
   }
 
   resetToSpawn() {

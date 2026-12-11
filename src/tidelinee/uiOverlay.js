@@ -354,6 +354,21 @@ export function createUIOverlay({
     promptEl.classList.remove('is-visible');
   }
 
+  function startHintFadeTimer() {
+    if (hintDismissed) return;
+    if (mobile) {
+      clearTimeout(hintTimer);
+      hintDismissed = true;
+      hint.classList.remove('is-visible');
+      return;
+    }
+    if (hintTimer) return;
+    hintTimer = setTimeout(() => {
+      hintDismissed = true;
+      hint.classList.remove('is-visible');
+    }, 8000);
+  }
+
   function hideLanding() {
     started = true;
     landing.classList.add('is-hidden');
@@ -364,6 +379,12 @@ export function createUIOverlay({
     finaleModal.classList.add('is-hidden');
     if (!hintDismissed) {
       hint.classList.add('is-visible');
+      if (mobile && !hintTimer) {
+        hintTimer = setTimeout(() => {
+          hintDismissed = true;
+          hint.classList.remove('is-visible');
+        }, 5000);
+      }
     }
   }
 
@@ -387,14 +408,6 @@ export function createUIOverlay({
     onStart?.();
   }
 
-  function startHintFadeTimer() {
-    if (hintDismissed || hintTimer) return;
-    hintTimer = setTimeout(() => {
-      hintDismissed = true;
-      hint.classList.remove('is-visible');
-    }, 8000);
-  }
-
   function setPrompt(text) {
     if (!text || mobile) {
       promptEl.classList.remove('is-visible');
@@ -404,7 +417,7 @@ export function createUIOverlay({
     }
   }
 
-  function setMobileContext({ primaryLabel = null, canSkip = false, isSwimming = false, exitLabel = null }) {
+  function setMobileContext({ primaryLabel = null, canSkip = false, isSwimming = false, surface = '', exitLabel = null }) {
     if (!mobile) return;
     if (primaryLabel) {
       mobPrimary.textContent = primaryLabel;
@@ -412,7 +425,8 @@ export function createUIOverlay({
     } else {
       mobPrimary.classList.add('is-hidden');
     }
-    mobSkip.classList.toggle('is-hidden', !canSkip);
+    const onBeach = surface === 'dry_sand' || surface === 'wet_sand' || surface === 'shallow_water';
+    mobSkip.classList.toggle('is-hidden', !(canSkip && onBeach));
     mobSwimRow.classList.toggle('is-hidden', !isSwimming);
     const showArrows = arrowPadEnabled && !exitLabel && !isMenuOpen();
     arrowPad.classList.toggle('is-visible', showArrows);

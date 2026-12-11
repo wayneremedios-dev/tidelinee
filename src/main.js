@@ -512,10 +512,14 @@ function renderFrame(dt) {
       uiOverlay?.setPrompt(null);
     }
     if (!viewfinderActive) {
-      const canSkip = !player.isSwimming && !uiOverlay?.isMenuOpen() && player.pos.z < 44;
+      const s = player.currentSurface;
+      const onBeach = s === 'dry_sand' || s === 'wet_sand' || s === 'shallow_water';
+      const facingSea = -Math.sin(player.yaw) > -0.2;
+      const canSkip = !player.isSwimming && !uiOverlay?.isMenuOpen() && onBeach && facingSea;
       uiOverlay?.setMobileContext({
         primaryLabel: primaryMob,
         canSkip,
+        surface: s,
         isSwimming: player.isSwimming && !uiOverlay?.isMenuOpen(),
         exitLabel: null,
       });

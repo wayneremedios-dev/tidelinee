@@ -95,6 +95,11 @@
       white-space: nowrap;
     }
     .t-hint.is-visible { opacity: 1; }
+    .mobile .t-hint {
+      top: 68px; bottom: auto; left: 50%; transform: translateX(-50%);
+      max-width: calc(100vw - 32px); white-space: normal; text-align: center;
+      font-size: 12px; z-index: 60; pointer-events: none;
+    }
 
     .t-pause-card { min-width: min(360px, 86vw); padding: 32px 36px; }
     .t-pause-title {
