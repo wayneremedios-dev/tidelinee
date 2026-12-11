@@ -22,6 +22,8 @@ export class AmbientAudio {
 
     this.synthPadOscs = [];
     this.chimeTimer = null;
+    this.seaGlassTimer = null;
+    this.seaGlassUnlocked = false;
     this.musicEl = null;
   }
 
@@ -277,6 +279,26 @@ export class AmbientAudio {
     [783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
       setTimeout(() => this._playSoftNote(f, 0.07, 1.3, this.masterGain), i * 65);
     });
+  }
+
+  enableSeaGlassChimes(on = true) {
+    this.seaGlassUnlocked = on;
+    if (this.seaGlassTimer) {
+      clearInterval(this.seaGlassTimer);
+      this.seaGlassTimer = null;
+    }
+    if (!on) return;
+    this.unlock();
+    const crystal = [1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
+    this.seaGlassTimer = setInterval(() => {
+      if (!this.enabled || !this.musicPlaying || !this.ctx) return;
+      const n1 = crystal[Math.floor(Math.random() * crystal.length)];
+      this._playSoftNote(n1, 0.032, 2.1, this.musicBus);
+      if (Math.random() > 0.45) {
+        const n2 = crystal[Math.floor(Math.random() * crystal.length)];
+        setTimeout(() => this._playSoftNote(n2, 0.025, 1.9, this.musicBus), 220);
+      }
+    }, 4200);
   }
 
   // eslint-disable-next-line no-unused-vars

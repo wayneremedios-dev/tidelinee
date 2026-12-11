@@ -8,6 +8,17 @@ const TIDELINEE_LOGO_SVG = `
   <path d="M14 48C20 44 26 44 32 48C38 52 44 52 50 48" stroke="#1E7FA3" stroke-width="4.2" stroke-linecap="round"/>
 </svg>`;
 
+const WIND_CHIME_SVG = `
+<svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M16 14C26 10 38 10 48 14" stroke="#F5C443" stroke-width="3.2" stroke-linecap="round"/>
+  <line x1="22" y1="13" x2="22" y2="30" stroke="rgba(255,255,255,0.45)" stroke-width="1.8"/>
+  <line x1="32" y1="12" x2="32" y2="34" stroke="rgba(255,255,255,0.45)" stroke-width="1.8"/>
+  <line x1="42" y1="13" x2="42" y2="28" stroke="rgba(255,255,255,0.45)" stroke-width="1.8"/>
+  <polygon points="22,30 27,40 22,48 17,40" fill="#3AD6A8"/>
+  <polygon points="32,34 38,44 32,54 26,44" fill="#45D1E6"/>
+  <polygon points="42,28 47,37 42,45 37,37" fill="#52E09B"/>
+</svg>`;
+
 const CREATOR_CREDIT_HTML = `Made by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a>`;
 
 export function createUIOverlay({
@@ -16,6 +27,7 @@ export function createUIOverlay({
   initialTrack = { title: 'Arabian Sea Drift (Ambient)', artist: 'Tidelinee Synth' },
   onStart,
   onQualityChange,
+  onSkyToggle,
   onPauseToggle,
   onResetTide,
   onReturnSpawn,
@@ -64,6 +76,11 @@ export function createUIOverlay({
           </select>
         </div>
 
+        <div id="t-sky-row" class="t-pause-row is-hidden">
+          <span class="t-pause-label">Sky Atmosphere</span>
+          <button id="t-sky-btn" class="t-pause-select" type="button">Golden Hour</button>
+        </div>
+
         <div class="t-controls-muted">
           ${mobile
             ? `<div class="t-ctrl-item"><kbd>Left Pad</kbd><span>Walk / Sprint</span></div>
@@ -89,7 +106,7 @@ export function createUIOverlay({
       </div>
     </div>
 
-    <div id="t-guide-modal" class="t-landing is-hidden">
+    <div id="t-guide-modal" class="t-landing t-modal-top is-hidden">
       <div class="t-card t-guide-card">
         <div class="t-guide-head">
           <div class="t-logo-wrap">${TIDELINEE_LOGO_SVG}</div>
@@ -113,7 +130,7 @@ export function createUIOverlay({
       </div>
     </div>
 
-    <div id="t-info-modal" class="t-landing is-hidden">
+    <div id="t-info-modal" class="t-landing t-modal-top is-hidden">
       <div class="t-card t-info-card">
         <h2 class="t-pause-title" style="margin-bottom: 12px;">ABOUT TIDELINEE</h2>
         <p class="t-info-text">
@@ -127,7 +144,18 @@ export function createUIOverlay({
       </div>
     </div>
 
-    <div id="t-finale-modal" class="t-landing is-hidden">
+    <div id="t-glass-reward-modal" class="t-landing t-modal-top is-hidden">
+      <div class="t-card t-info-card">
+        <div class="t-logo-wrap">${WIND_CHIME_SVG}</div>
+        <h2 class="t-pause-title" style="color: #9cf2da; margin-bottom: 12px;">SEA-GLASS WIND CHIME CRAFTED</h2>
+        <p class="t-info-text">
+          Tumbled smooth by decades of Arabian Sea waves, your three coastal gems now sing in the breeze. You’ve unlocked the <strong>Sea-Glass Chimes</strong> sound layer and <strong>Sunset Dusk</strong> atmosphere in the Menu.
+        </p>
+        <button id="t-glass-reward-close" class="t-btn" type="button">Continue</button>
+      </div>
+    </div>
+
+    <div id="t-finale-modal" class="t-landing t-modal-top is-hidden">
       <div class="t-card t-info-card t-finale-card">
         <h2 class="t-pause-title" style="color: #ffe3a8; margin-bottom: 12px;">MIRAMAR SHORE RESTORED</h2>
         <p class="t-info-text">
@@ -226,6 +254,10 @@ export function createUIOverlay({
   const pauseMenu = root.querySelector('#t-pause');
   const guideModal = root.querySelector('#t-guide-modal');
   const infoModal = root.querySelector('#t-info-modal');
+  const glassRewardModal = root.querySelector('#t-glass-reward-modal');
+  const glassRewardClose = root.querySelector('#t-glass-reward-close');
+  const skyRow = root.querySelector('#t-sky-row');
+  const skyBtn = root.querySelector('#t-sky-btn');
   const finaleModal = root.querySelector('#t-finale-modal');
   const startBtn = root.querySelector('#t-start-btn');
   const resumeBtn = root.querySelector('#t-resume-btn');
@@ -283,10 +315,12 @@ export function createUIOverlay({
   let noteTimer = null;
   let skipToastTimer = null;
   let started = false;
+  let isSunsetDusk = false;
 
   function showLanding(paused = false) {
     infoModal.classList.add('is-hidden');
     guideModal.classList.add('is-hidden');
+    glassRewardModal.classList.add('is-hidden');
     finaleModal.classList.add('is-hidden');
     if (paused && started) {
       landing.classList.add('is-hidden');
@@ -305,6 +339,7 @@ export function createUIOverlay({
     pauseMenu.classList.add('is-hidden');
     guideModal.classList.add('is-hidden');
     infoModal.classList.add('is-hidden');
+    glassRewardModal.classList.add('is-hidden');
     finaleModal.classList.add('is-hidden');
     if (!hintDismissed) {
       hint.classList.add('is-visible');
@@ -316,6 +351,7 @@ export function createUIOverlay({
       || !pauseMenu.classList.contains('is-hidden')
       || !guideModal.classList.contains('is-hidden')
       || !infoModal.classList.contains('is-hidden')
+      || !glassRewardModal.classList.contains('is-hidden')
       || !finaleModal.classList.contains('is-hidden');
   }
 
@@ -461,6 +497,13 @@ export function createUIOverlay({
 
   finaleExplore.addEventListener('click', (e) => { e.stopPropagation(); finaleModal.classList.add('is-hidden'); onStart?.(); });
   finaleReset.addEventListener('click', (e) => { e.stopPropagation(); finaleModal.classList.add('is-hidden'); onResetTide?.(); updateCleanupCount(0, 10); onStart?.(); });
+  glassRewardClose.addEventListener('click', (e) => { e.stopPropagation(); glassRewardModal.classList.add('is-hidden'); onStart?.(); });
+  skyBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    isSunsetDusk = !isSunsetDusk;
+    skyBtn.textContent = isSunsetDusk ? 'Sunset Dusk' : 'Golden Hour';
+    onSkyToggle?.(isSunsetDusk);
+  });
   noteClose.addEventListener('click', (e) => { e.stopPropagation(); dismissNote(); });
 
   const handleQuality = (val) => { qualitySel.value = val; pauseQualitySel.value = val; onQualityChange?.(val); };
@@ -512,6 +555,11 @@ export function createUIOverlay({
     showConservationNote,
     updateCleanupCount,
     updateSeaGlassCount,
+    unlockSunsetDusk: () => skyRow.classList.remove('is-hidden'),
+    showGlassReward: () => {
+      document.exitPointerLock?.();
+      glassRewardModal.classList.remove('is-hidden');
+    },
     updateZenUI,
     setMusicState,
     setQualityValue: (val) => {

@@ -40,14 +40,15 @@
     #tidelinee-ui { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; user-select: none; }
     .t-landing {
       position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at 50% 45%, rgba(20, 16, 14, 0.16), rgba(10, 12, 16, 0.42));
+      background: rgba(8, 16, 24, 0.54);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       transition: opacity 0.45s ease, visibility 0.45s ease; z-index: 30;
     }
     .t-landing.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
     .t-card {
-      text-align: center; padding: 40px 48px; border-radius: 18px;
-      background: rgba(18, 22, 26, 0.36); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 236, 205, 0.2); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      text-align: center; padding: 38px 44px; border-radius: 18px;
+      background: rgba(14, 24, 34, 0.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
       color: #f8f2e8; max-width: 90vw;
     }
     .t-title {
@@ -184,11 +185,12 @@
 
     /* Larger, high-contrast Coastal Fact Card */
     .t-note-card {
-      position: fixed; left: 16px; bottom: 20px; width: min(410px, 86vw); padding: 18px 20px;
-      border-radius: 14px; background: rgba(10, 14, 18, 0.82); backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 232, 198, 0.3); box-shadow: 0 12px 36px rgba(0,0,0,0.4);
+      position: fixed; left: 16px; bottom: 20px; width: min(410px, 86vw); padding: 18px 20px; box-sizing: border-box;
+      border-radius: 14px; background: rgba(14, 24, 34, 0.84);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 12px 36px rgba(0,0,0,0.42);
       color: #f8f2e8; opacity: 0; transform: translateY(10px); pointer-events: none;
-      transition: opacity 0.35s ease, transform 0.35s ease; z-index: 26;
+      overflow-wrap: break-word; transition: opacity 0.35s ease, transform 0.35s ease; z-index: 26;
     }
     .t-note-title { font-size: 17px; font-weight: 700; letter-spacing: 0.03em; color: #ffe3a8; }
     .t-note-body { margin: 0; font-size: 15px; line-height: 1.5; color: rgba(255, 248, 238, 0.94); }
@@ -199,12 +201,13 @@
     }
     .t-music-toggle-fab {
       display: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 236, 205, 0.25);
-      background: rgba(14, 18, 22, 0.65); backdrop-filter: blur(10px); color: #ffe3b3; font-size: 18px; cursor: pointer;
+      background: rgba(14, 24, 34, 0.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      color: #ffe3b3; font-size: 18px; cursor: pointer;
     }
     .t-music-body {
       width: 248px; padding: 12px 14px; border-radius: 14px;
-      background: rgba(14, 18, 22, 0.62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 236, 205, 0.2); color: #f8f2e8; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      background: rgba(14, 24, 34, 0.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16); color: #f8f2e8; box-shadow: 0 10px 30px rgba(0,0,0,0.35);
     }
     .t-track-title { font-size: 12.5px; font-weight: 600; color: #fff5e4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .t-track-artist { font-size: 11px; color: rgba(255, 236, 205, 0.65); margin-bottom: 8px; }
@@ -282,9 +285,14 @@
     .t-credit a { color: #f5c443; text-decoration: none; border-bottom: 1px solid rgba(245, 196, 67, 0.45); }
     .t-credit a:hover { color: #ffe391; border-bottom-color: #ffe391; }
 
-    /* Beach Guide Modal */
+    /* Beach Guide, About & Reward Modals (above HUD & mobile controls) */
+    .t-modal-top {
+      z-index: 2000; background: rgba(8, 16, 24, 0.72);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
     .t-guide-card {
-      max-width: min(520px, 92vw); max-height: 84vh; overflow-y: auto; padding: 28px 32px; text-align: left;
+      max-width: min(520px, 92vw); max-height: 85dvh; overflow-y: auto; padding: 26px 28px; text-align: left;
+      background: rgba(14, 24, 34, 0.84); border: 1px solid rgba(255, 255, 255, 0.16); box-sizing: border-box;
     }
     .t-guide-head { text-align: center; margin-bottom: 16px; }
     .t-guide-h3 {
@@ -309,7 +317,7 @@
       touch-action: manipulation; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
     .t-mob-btn.is-primary { border-color: rgba(245, 196, 67, 0.75); background: rgba(245, 196, 67, 0.25); }
-    .t-mob-btn.is-hidden { display: none; }
+    .t-mob-btn.is-hidden, .t-mob-swim-row.is-hidden { display: none !important; }
     .t-mob-swim-row { display: flex; gap: 8px; }
     .t-mob-exit {
       position: fixed; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
@@ -319,14 +327,19 @@
 
     .t-mob-icon-btn {
       display: none; width: 34px; height: 34px; border-radius: 50%; align-items: center; justify-content: center;
-      background: rgba(16, 20, 24, 0.52); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 238, 210, 0.24); color: #fff6e8; font-size: 15px; cursor: pointer;
+      background: rgba(14, 24, 34, 0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.2); color: #fff6e8; font-size: 15px; cursor: pointer;
     }
     .mobile .t-desktop-only { display: none !important; }
     .mobile .t-mob-icon-btn { display: inline-flex; }
     .mobile .t-hud-left .t-pill { font-size: 11px; padding: 5px 10px; }
-    .mobile .t-note-card {
-      width: calc(100vw - 32px); left: 16px; bottom: 146px; padding: 14px 16px;
+    @media (max-width: 768px) {
+      .t-note-card {
+        left: 16px; right: 16px; width: auto; max-width: 420px; margin: 0 auto;
+        bottom: 146px; padding: 12px 14px; box-sizing: border-box;
+      }
+      .t-note-title { font-size: 14px; }
+      .t-note-body { font-size: 12.5px; line-height: 1.45; }
     }
     .mobile .t-music-player {
       top: 56px; bottom: auto; right: 14px;

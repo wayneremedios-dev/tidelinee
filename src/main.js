@@ -486,7 +486,7 @@ function renderFrame(dt) {
     uiOverlay?.updateZenUI(null);
     if (viewfinderActive) {
       uiOverlay?.setPrompt(null);
-      uiOverlay?.setMobileContext({ exitLabel: 'Exit Viewfinder' });
+      uiOverlay?.setMobileContext({ primaryLabel: null, canSkip: false, isSwimming: false, exitLabel: 'Exit Viewfinder' });
     } else if (hoveredLitter) {
       uiOverlay?.setPrompt('Press E or Click to collect');
       primaryMob = 'Collect';
@@ -510,7 +510,12 @@ function renderFrame(dt) {
     }
     if (!viewfinderActive) {
       const canSkip = !player.isSwimming && !uiOverlay?.isMenuOpen() && player.pos.z < 44;
-      uiOverlay?.setMobileContext({ primaryLabel: primaryMob, canSkip, isSwimming: player.isSwimming, exitLabel: null });
+      uiOverlay?.setMobileContext({
+        primaryLabel: primaryMob,
+        canSkip,
+        isSwimming: player.isSwimming && !uiOverlay?.isMenuOpen(),
+        exitLabel: null,
+      });
     }
   }
   const distToShore = Math.abs(player.pos.x - miramarShoreX(player.pos.z));
@@ -787,6 +792,39 @@ document.addEventListener('mousemove', (e) => {
   vfPitch = THREE.MathUtils.clamp(vfPitch - e.movementY * 0.00075, -0.25, 0.35);
 });
 
+// Touch-drag panning inside Viewfinder (inverted "drag the world" feel)
+let vfTouchId = null;
+let vfTouchLast = { x: 0, y: 0 };
+if (mobile) {
+  renderer.domElement.addEventListener('touchstart', (e) => {
+    if (!viewfinderActive || vfTouchId !== null) return;
+    const t = e.changedTouches[0];
+    vfTouchId = t.identifier;
+    vfTouchLast.x = t.clientX;
+    vfTouchLast.y = t.clientY;
+  }, { passive: true });
+  renderer.domElement.addEventListener('touchmove', (e) => {
+    if (!viewfinderActive || vfTouchId === null) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === vfTouchId) {
+        const dx = t.clientX - vfTouchLast.x;
+        const dy = t.clientY - vfTouchLast.y;
+        vfTouchLast.x = t.clientX;
+        vfTouchLast.y = t.clientY;
+        vfYaw = THREE.MathUtils.clamp(vfYaw + dx * 0.0014, -Math.PI * 0.92, -Math.PI * 0.08);
+        vfPitch = THREE.MathUtils.clamp(vfPitch + dy * 0.0014, -0.25, 0.35);
+      }
+    }
+  }, { passive: true });
+  const endVfTouch = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === vfTouchId) vfTouchId = null;
+    }
+  };
+  renderer.domElement.addEventListener('touchend', endVfTouch, { passive: true });
+  renderer.domElement.addEventListener('touchcancel', endVfTouch, { passive: true });
+}
+
 let uiOverlay = null;
 const player = new PlayerController(camera, renderer.domElement, {
   mobile,
@@ -846,6 +884,11 @@ function handleInteract() {
   if (glassRes) {
     ambientAudio.playSeaGlassSparkle();
     uiOverlay.updateSeaGlassCount(glassRes.found);
+    if (glassRes.found >= glassRes.total) {
+      ambientAudio.enableSeaGlassChimes(true);
+      uiOverlay.unlockSunsetDusk();
+      uiOverlay.showGlassReward();
+    }
     return true;
   }
   const nearSign = Math.hypot(player.pos.x - MIRAMAR.signboard.x, player.pos.z - MIRAMAR.signboard.z) < 4.5;
@@ -925,6 +968,14 @@ uiOverlay = createUIOverlay({
     player.engage();
   },
   onQualityChange: (preset) => applyQualityPreset(preset),
+  onSkyToggle: (isDusk) => {
+    if (isDusk) {
+      Object.assign(sky.params, { elevation: 3.2, azimuth: 124, turbidity: 4.8, cloudCoverage: 0.42, sunIntensity: 10.5 });
+    } else {
+      Object.assign(sky.params, { elevation: 12.5, azimuth: 122, turbidity: 3.4, cloudCoverage: 0.28, sunIntensity: 9.5 });
+    }
+    sunDirty = true;
+  },
   onReturnSpawn: () => {
     if (zenMode.active) zenMode.exit(player);
     player.resetToSpawn();

@@ -124,8 +124,9 @@ export class PlayerController {
             const dy = t.clientY - this.lookLast.y;
             this.lookLast.x = t.clientX;
             this.lookLast.y = t.clientY;
-            this.yaw -= dx * 0.0044;
-            this.pitch = THREE.MathUtils.clamp(this.pitch - dy * 0.0038, -1.22, 1.22);
+            // Inverted "drag the world" feel on touch devices
+            this.yaw += dx * 0.0044;
+            this.pitch = THREE.MathUtils.clamp(this.pitch + dy * 0.0038, -1.22, 1.22);
           }
         }
       }, { passive: true });
@@ -289,8 +290,16 @@ export class PlayerController {
     this.enabled = val;
     if (!val) {
       this.release();
+      this.joyTouchId = null;
+      this.lookTouchId = null;
+      this.touchDive = false;
+      this.touchSurface = false;
       this.setMobileHudVisible(false);
     } else {
+      this.joyTouchId = null;
+      this.lookTouchId = null;
+      this.resetInputs();
+      if (this.mobile) this.setMobileHudVisible(true);
       this.syncCamera();
     }
   }
