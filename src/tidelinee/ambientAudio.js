@@ -10,7 +10,7 @@ export class AmbientAudio {
     this.unlocked = false;
 
     this.oceanVolume = 0.65;
-    this.musicVolume = 0.45;
+    this.musicVolume = 0.32;
     this.musicPlaying = true;
     this.trackIndex = 0;
 

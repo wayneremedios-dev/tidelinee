@@ -290,6 +290,182 @@ function make3DCasuarinaCrownGeometry() {
   return applySphericalNormals(merged, 7.6, 0.35);
 }
 
+// Weathered Goan wood plank texture with subtle faded coastal blue & ochre gunwale stripes
+function makeWeatheredWoodTexture() {
+  const w = 512, h = 256;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+  const rand = makeRand(733);
+
+  ctx.fillStyle = '#6c4d35';
+  ctx.fillRect(0, 0, w, h);
+
+  // Plank seams & sun-bleached wood grain
+  const planks = 8;
+  const ph = h / planks;
+  for (let p = 0; p < planks; p++) {
+    const shade = 92 + Math.floor((rand() - 0.5) * 24);
+    ctx.fillStyle = `rgb(${shade + 16}, ${shade - 4}, ${shade - 22})`;
+    ctx.fillRect(0, p * ph + 1, w, ph - 2);
+    ctx.fillStyle = 'rgba(28, 18, 10, 0.48)';
+    ctx.fillRect(0, p * ph, w, 2);
+  }
+  for (let i = 0; i < 650; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(230,215,190,0.08)' : 'rgba(30,18,10,0.12)';
+    ctx.fillRect(rand() * w, rand() * h, 24 + rand() * 55, 1.5);
+  }
+  // Faded Goan coastal blue & ochre accent stripes along top gunwale band
+  ctx.fillStyle = 'rgba(42, 104, 146, 0.72)';
+  ctx.fillRect(0, 8, w, 18);
+  ctx.fillStyle = 'rgba(212, 152, 54, 0.72)';
+  ctx.fillRect(0, 28, w, 9);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+// Smoothly lofted curved 4.8m Goan Rampon/Hodi canoe hull (hollow interior + upturned prows)
+function makeSculptedCanoeHullGeometry() {
+  const stations = 24;
+  const halfLen = 2.4;
+  const profilePts = 11; // port gunwale -> keel -> starboard gunwale
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  for (let i = 0; i <= stations; i++) {
+    const u = i / stations; // 0..1
+    const z = (u - 0.5) * 2 * halfLen;
+    // Tapered beam & upturned sheer line toward bow/stern
+    const beamEnv = Math.sin(Math.pow(u, 0.85) * Math.PI);
+    const halfW = 0.56 * Math.pow(beamEnv, 0.72) + 0.025;
+    const sheerLift = 0.28 * Math.pow(Math.abs(u - 0.5) * 2, 2.4);
+    const keelLift = 0.22 * Math.pow(Math.abs(u - 0.5) * 2, 2.8);
+    const depth = 0.44 * (0.45 + 0.55 * beamEnv);
+
+    for (let j = 0; j < profilePts; j++) {
+      const v = j / (profilePts - 1); // 0..1 across hull section
+      const ang = (v - 0.5) * Math.PI; // -pi/2 .. +pi/2
+      const x = Math.sin(ang) * halfW;
+      const y = (1 - Math.cos(ang)) * depth + keelLift + (1 - Math.cos(ang)) * (sheerLift - keelLift);
+      positions.push(x, y, z);
+      uvs.push(u, v);
+    }
+  }
+
+  for (let i = 0; i < stations; i++) {
+    for (let j = 0; j < profilePts - 1; j++) {
+      const a = i * profilePts + j;
+      const b = a + 1;
+      const c = (i + 1) * profilePts + j;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function makeBeachedGoanCanoe(patchProp) {
+  const canoe = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({
+    map: makeWeatheredWoodTexture(),
+    roughness: 0.84,
+    side: THREE.DoubleSide,
+  });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x543b28, roughness: 0.88 });
+  const paddleMat = new THREE.MeshStandardMaterial({ color: 0x7a5739, roughness: 0.8 });
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0xa68e6a, roughness: 0.95 });
+  [hullMat, trimMat, paddleMat, ropeMat].forEach(patchProp);
+
+  // Sculpted lofted hull
+  const hull = new THREE.Mesh(makeSculptedCanoeHullGeometry(), hullMat);
+  hull.castShadow = true;
+  hull.receiveShadow = true;
+  canoe.add(hull);
+
+  // 6 curved inner wooden ribs & 3 rowing thwarts (benches)
+  for (let r = -1.35; r <= 1.35; r += 0.54) {
+    const t = (r + 2.4) / 4.8;
+    const beam = 0.52 * Math.sin(t * Math.PI);
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(beam * 0.9, 0.022, 6, 12, Math.PI), trimMat);
+    rib.rotation.z = Math.PI;
+    rib.position.set(0, 0.34, r);
+    canoe.add(rib);
+  }
+  for (const bz of [-0.95, 0, 0.95]) {
+    const bw = bz === 0 ? 1.02 : 0.84;
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.04, 0.22), trimMat);
+    bench.position.set(0, 0.38, bz);
+    bench.castShadow = true;
+    canoe.add(bench);
+  }
+
+  // Two tapered wooden paddles resting diagonally inside the hull
+  for (let p = 0; p < 2; p++) {
+    const paddle = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.55, 6), paddleMat);
+    shaft.rotation.x = Math.PI / 2;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.018, 0.45), paddleMat);
+    blade.position.z = 0.85;
+    paddle.add(shaft, blade);
+    paddle.position.set(p === 0 ? -0.14 : 0.16, 0.24, p === 0 ? -0.15 : 0.25);
+    paddle.rotation.set(0.08, p === 0 ? 0.24 : -0.18, 0.12);
+    canoe.add(paddle);
+  }
+
+  // Neatly coiled weathered hemp rope resting beside the bow on the sand
+  for (let c = 0; c < 3; c++) {
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.18 - c * 0.025, 0.022, 6, 16), ropeMat);
+    coil.rotation.x = Math.PI / 2;
+    coil.position.set(0.48, 0.05 + c * 0.032, -2.15);
+    canoe.add(coil);
+  }
+
+  return canoe;
+}
+
+function makeCoastalWasteBin(patchProp) {
+  const bin = new THREE.Group();
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c422c, roughness: 0.88 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x222629, roughness: 0.8 });
+  const badgeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5 });
+  [woodMat, darkMat, badgeMat].forEach(patchProp);
+
+  // Inner liner
+  const liner = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.82, 0.46), darkMat);
+  liner.position.y = 0.41;
+  liner.castShadow = true;
+  bin.add(liner);
+
+  // Vertical timber slats around all 4 sides
+  const slatGeo = new THREE.BoxGeometry(0.07, 0.84, 0.025);
+  for (let i = -2; i <= 2; i++) {
+    const off = i * 0.095;
+    const f = new THREE.Mesh(slatGeo, woodMat); f.position.set(off, 0.42, 0.25);
+    const b = new THREE.Mesh(slatGeo, woodMat); b.position.set(off, 0.42, -0.25);
+    const l = new THREE.Mesh(slatGeo, woodMat); l.rotation.y = Math.PI / 2; l.position.set(-0.25, 0.42, off);
+    const r = new THREE.Mesh(slatGeo, woodMat); r.rotation.y = Math.PI / 2; r.position.set(0.25, 0.42, off);
+    bin.add(f, b, l, r);
+  }
+
+  // Rim & subtle clean-beach icon badge
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.06, 0.56), woodMat);
+  rim.position.y = 0.86;
+  const badge = new THREE.Mesh(new THREE.CircleGeometry(0.065, 12), badgeMat);
+  badge.position.set(0, 0.56, 0.268);
+  bin.add(rim, badge);
+
+  return bin;
+}
+
 // --- Vessels ------------------------------------------------------------------
 
 function makeGoanCanoe(patchProp, stripeColor = 0x2c689c) {
@@ -1002,6 +1178,26 @@ export function buildEnvironmentProps({ patchProp, reflectionLayer = 1 }) {
     umb.position.set(ux, miramarHeight(ux, uz) - 0.05, uz);
     group.add(umb);
   }
+
+  // --- 5b. High-Craft Beached Goan Canoe & Wooden Coastal Waste Bin ---
+  const cn = MIRAMAR.canoe;
+  const beachedCanoe = makeBeachedGoanCanoe(patchProp);
+  const canoeGroundY = miramarHeight(cn.x, cn.z);
+  const slopeTilt = Math.atan2(
+    miramarHeight(cn.x + 1.0, cn.z) - miramarHeight(cn.x - 1.0, cn.z),
+    2.0,
+  );
+  beachedCanoe.scale.set(1.2, 1.4, 1.2); // 1.2x wider/longer, 1.4x taller
+  beachedCanoe.position.set(cn.x, canoeGroundY - 0.08, cn.z);
+  beachedCanoe.rotation.y = cn.yaw;
+  beachedCanoe.rotation.z = -slopeTilt + 0.06; // settled naturally onto beach slope
+  group.add(beachedCanoe);
+
+  const wb = MIRAMAR.wasteBin;
+  const wasteBin = makeCoastalWasteBin(patchProp);
+  wasteBin.position.set(wb.x, miramarHeight(wb.x, wb.z) - 0.02, wb.z);
+  wasteBin.rotation.y = 0.35;
+  group.add(wasteBin);
 
   // --- 6. Distant Headlands, Static Forests, Sky Birds & Airplane Flyby ---
   const hillTex = makeHillTerrainTexture();

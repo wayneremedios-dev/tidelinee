@@ -44,6 +44,38 @@ function makeFishGeometry() {
   return merged;
 }
 
+// Elongated sleek Goan Surmai / Kingfish with forked tail (~1.3m base length)
+function makeSurmaiGeometry() {
+  const body = new THREE.SphereGeometry(0.14, 10, 8);
+  body.scale(0.52, 0.85, 4.4);
+  const upperFork = new THREE.ConeGeometry(0.09, 0.28, 4);
+  upperFork.rotateX(Math.PI * 0.65);
+  upperFork.scale(0.28, 1.0, 1.0);
+  upperFork.translate(0, 0.08, 0.66);
+  const lowerFork = new THREE.ConeGeometry(0.09, 0.28, 4);
+  lowerFork.rotateX(Math.PI * 0.35);
+  lowerFork.scale(0.28, 1.0, 1.0);
+  lowerFork.translate(0, -0.08, 0.66);
+  const merged = mergeGeometries([body, upperFork, lowerFork], false);
+  body.dispose();
+  upperFork.dispose();
+  lowerFork.dispose();
+  merged.computeVertexNormals();
+  return merged;
+}
+
+function makeReefBoulderGeometry() {
+  const g = new THREE.IcosahedronGeometry(1, 1);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const n = 1 + 0.18 * Math.sin(x * 3.1 + z * 2.7) * Math.cos(y * 3.5);
+    pos.setXYZ(i, x * n, y * 0.58 * n, z * n);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 function makeOliveRidleyTurtle(patchProp, scale = 1.0) {
   const turtle = new THREE.Group();
   const shellMat = new THREE.MeshStandardMaterial({ color: 0x3b4f32, roughness: 0.65 });
@@ -87,8 +119,8 @@ export function createUnderwaterLife({ patchProp }) {
   const rand = makeRand(613);
   const swayUniform = { value: 0 };
 
-  // --- 1. Deep-Water Seagrass Only (>= 30m offshore & groundY <= -2.6m) ---
-  const grassCount = 240;
+  // --- 1. Deep-Water Seagrass & Mossy Reef Boulders (strictly groundY <= -3.2m) ---
+  const grassCount = 420;
   const grassGeo = makeSeagrassClumpGeometry();
   const grassMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -122,41 +154,72 @@ export function createUnderwaterLife({ patchProp }) {
   const col = new THREE.Color();
 
   for (let i = 0; i < grassCount; i++) {
-    const z = -16 - rand() * 84;
-    const x = miramarShoreX(z) + 32 + rand() * 32; // >= 32m offshore
+    const z = -16 - rand() * 86;
+    const x = miramarShoreX(z) + 38 + rand() * 52; // 38m-90m offshore
     const gy = miramarHeight(x, z);
-    if (gy > -2.6 || gy < -6.5) {
+    if (gy > -3.2 || gy < -9.5) {
       sc.set(0, 0, 0);
       m4.compose(new THREE.Vector3(0, -25, 0), qt, sc);
       seagrass.setMatrixAt(i, m4);
       continue;
     }
     eu.set(0, rand() * Math.PI * 2, 0);
-    sc.setScalar(0.8 + rand() * 0.85);
+    sc.setScalar(0.85 + rand() * 0.95);
     m4.compose(new THREE.Vector3(x, gy - 0.03, z), qt.setFromEuler(eu), sc);
     seagrass.setMatrixAt(i, m4);
-    col.setHSL(0.24 + (rand() - 0.5) * 0.06, 0.42, 0.24 + rand() * 0.12);
+    col.setHSL(0.24 + (rand() - 0.5) * 0.06, 0.44, 0.22 + rand() * 0.12);
     seagrass.setColorAt(i, col);
   }
   seagrass.instanceMatrix.needsUpdate = true;
   if (seagrass.instanceColor) seagrass.instanceColor.needsUpdate = true;
   group.add(seagrass);
 
-  // --- 2. Deep-Water Goan Fish Schools (45 Indian Mackerel, strictly <= -0.95m) ---
-  const fishCount = 45;
+  // Subtle dark mossy seabed boulders in deeper water (groundY <= -3.2m)
+  const reefRockCount = 48;
+  const reefRockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
+  patchProp(reefRockMat);
+  const reefRocks = new THREE.InstancedMesh(makeReefBoulderGeometry(), reefRockMat, reefRockCount);
+  reefRocks.castShadow = false;
+  reefRocks.receiveShadow = true;
+  for (let i = 0; i < reefRockCount; i++) {
+    const z = -18 - rand() * 82;
+    const x = miramarShoreX(z) + 40 + rand() * 50;
+    const gy = miramarHeight(x, z);
+    if (gy > -3.2) {
+      sc.set(0, 0, 0);
+      m4.compose(new THREE.Vector3(0, -25, 0), qt, sc);
+      reefRocks.setMatrixAt(i, m4);
+      continue;
+    }
+    const rs = 0.7 + rand() * 1.4;
+    eu.set(rand() * 0.4, rand() * Math.PI * 2, rand() * 0.4);
+    sc.set(rs * 1.2, rs * 0.85, rs);
+    m4.compose(new THREE.Vector3(x, gy + rs * 0.15, z), qt.setFromEuler(eu), sc);
+    reefRocks.setMatrixAt(i, m4);
+    col.setRGB(0.14 + rand() * 0.06, 0.18 + rand() * 0.07, 0.12 + rand() * 0.04);
+    reefRocks.setColorAt(i, col);
+  }
+  reefRocks.instanceMatrix.needsUpdate = true;
+  if (reefRocks.instanceColor) reefRocks.instanceColor.needsUpdate = true;
+  group.add(reefRocks);
+
+  // --- 2. Three Deep-Water Fish Varieties (strictly deep zone) ---
   const fishMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.25,
     metalness: 0.65,
   });
   patchProp(fishMat);
+
+  // Variety A: Mid-depth Mackerel / Snappers (45 fish, groundY <= -3.0m)
+  const fishCount = 45;
   const fishMesh = new THREE.InstancedMesh(makeFishGeometry(), fishMat, fishCount);
   fishMesh.castShadow = false;
 
   const schoolCenters = [
-    { cx: miramarShoreX(-32) + 42, cz: -32, y: -2.0, r: 8, speed: 0.34 },
-    { cx: miramarShoreX(-62) + 46, cz: -62, y: -2.3, r: 10, speed: -0.28 },
-    { cx: miramarShoreX(-88) + 48, cz: -88, y: -2.1, r: 9, speed: 0.30 },
+    { cx: miramarShoreX(-32) + 44, cz: -32, y: -2.2, r: 8, speed: 0.34 },
+    { cx: miramarShoreX(-62) + 48, cz: -62, y: -2.6, r: 10, speed: -0.28 },
+    { cx: miramarShoreX(-88) + 50, cz: -88, y: -2.4, r: 9, speed: 0.30 },
   ];
   const fishData = [];
   for (let i = 0; i < fishCount; i++) {
@@ -173,6 +236,50 @@ export function createUnderwaterLife({ patchProp }) {
   }
   if (fishMesh.instanceColor) fishMesh.instanceColor.needsUpdate = true;
   group.add(fishMesh);
+
+  // Variety B: 6 Larger, Longer, Slower Solitary Fish (Surmai / Kingfish, groundY <= -4.0m)
+  const surmaiCount = 6;
+  const surmaiMesh = new THREE.InstancedMesh(makeSurmaiGeometry(), fishMat, surmaiCount);
+  surmaiMesh.castShadow = false;
+  const surmaiData = Array.from({ length: surmaiCount }, (_, i) => {
+    col.setHex(i % 2 === 0 ? 0x6f94a8 : 0x5c7d6b);
+    surmaiMesh.setColorAt(i, col);
+    return {
+      cx: miramarShoreX(-25 - i * 13) + 64 + (i % 2) * 12,
+      cz: -25 - i * 13,
+      rx: 14 + (i % 3) * 4,
+      rz: 18 + (i % 2) * 6,
+      depthY: -2.6 - (i % 3) * 1.3, // -2.6m to -5.2m
+      speed: (i % 2 === 0 ? 1 : -1) * (0.085 + (i % 3) * 0.018),
+      phase: i * 1.3,
+      scale: 0.95 + (i % 3) * 0.16, // ~1.1m - 1.55m long
+    };
+  });
+  if (surmaiMesh.instanceColor) surmaiMesh.instanceColor.needsUpdate = true;
+  group.add(surmaiMesh);
+
+  // Variety C: 3 Dense Schools of Tiny Baitfish / Sardines (120 tiny fish, groundY <= -4.0m)
+  const sardineCount = 120;
+  const sardineMesh = new THREE.InstancedMesh(makeFishGeometry(), fishMat, sardineCount);
+  sardineMesh.castShadow = false;
+  const sardineSchools = [
+    { cx: miramarShoreX(-38) + 58, cz: -38, y: -2.9, r: 7.5, speed: 0.24 },
+    { cx: miramarShoreX(-64) + 68, cz: -64, y: -3.6, r: 8.5, speed: -0.22 },
+    { cx: miramarShoreX(-84) + 62, cz: -84, y: -3.1, r: 7.0, speed: 0.26 },
+  ];
+  const sardineData = Array.from({ length: sardineCount }, (_, i) => {
+    col.setHex(0xc8dce6);
+    sardineMesh.setColorAt(i, col);
+    return {
+      school: sardineSchools[i % sardineSchools.length],
+      angleOffset: (i / 40) * Math.PI * 2 + (rand() - 0.5) * 0.22,
+      radOffset: (rand() - 0.5) * 1.9,
+      yOffset: (rand() - 0.5) * 0.9,
+      scale: 0.42 + rand() * 0.14, // ~0.16m - 0.22m tiny baitfish
+    };
+  });
+  if (sardineMesh.instanceColor) sardineMesh.instanceColor.needsUpdate = true;
+  group.add(sardineMesh);
 
   // --- 3. Deep-Water Olive Ridley Sea Turtle (strictly >= 34m offshore & <= -0.95m) ---
   const turtleRig = makeOliveRidleyTurtle(patchProp, 1.0);
@@ -259,17 +366,17 @@ export function createUnderwaterLife({ patchProp }) {
   function update(camera, elapsed) {
     swayUniform.value = elapsed;
 
-    // Update deep-water fish schools (clamped strictly between groundY + 0.65 and -0.95)
+    // Update Variety A: Mackerel / Snappers
     for (let i = 0; i < fishCount; i++) {
       const f = fishData[i];
       const s = f.school;
       const a = elapsed * s.speed + f.angleOffset;
       const r = s.r + f.radOffset;
-      const fx = Math.max(miramarShoreX(s.cz) + 30, s.cx + Math.cos(a) * r);
+      const fx = Math.max(miramarShoreX(s.cz) + 34, s.cx + Math.cos(a) * r);
       const fz = s.cz + Math.sin(a) * r;
       const gy = miramarHeight(fx, fz);
       const targetY = s.y + f.yOffset + Math.sin(elapsed * 2 + i) * 0.12;
-      const fy = Math.min(-0.95, Math.max(gy + 0.65, targetY));
+      const fy = Math.min(-1.05, Math.max(gy + 0.65, targetY));
       const heading = (s.speed > 0 ? -a : -a + Math.PI) + Math.sin(elapsed * 10 + i) * 0.08;
       eu.set(0, heading, 0);
       sc.setScalar(f.scale);
@@ -277,6 +384,42 @@ export function createUnderwaterLife({ patchProp }) {
       fishMesh.setMatrixAt(i, m4);
     }
     fishMesh.instanceMatrix.needsUpdate = true;
+
+    // Update Variety B: Larger, slower solitary Surmai / Kingfish
+    for (let i = 0; i < surmaiCount; i++) {
+      const sd = surmaiData[i];
+      const a = elapsed * sd.speed + sd.phase;
+      const sx = Math.max(miramarShoreX(sd.cz) + 46, sd.cx + Math.cos(a) * sd.rx);
+      const sz = sd.cz + Math.sin(a) * sd.rz;
+      const gy = miramarHeight(sx, sz);
+      const sy = Math.min(-1.6, Math.max(gy + 0.8, sd.depthY + Math.sin(elapsed * 0.7 + i) * 0.35));
+      const dx = -Math.sin(a) * sd.rx * sd.speed;
+      const dz = Math.cos(a) * sd.rz * sd.speed;
+      eu.set(0, Math.atan2(-dx, -dz) + Math.sin(elapsed * 4.5 + i) * 0.04, 0);
+      sc.setScalar(sd.scale);
+      m4.compose(new THREE.Vector3(sx, sy, sz), qt.setFromEuler(eu), sc);
+      surmaiMesh.setMatrixAt(i, m4);
+    }
+    surmaiMesh.instanceMatrix.needsUpdate = true;
+
+    // Update Variety C: Tight shimmering schools of tiny sardines
+    for (let i = 0; i < sardineCount; i++) {
+      const sf = sardineData[i];
+      const s = sf.school;
+      const a = elapsed * s.speed + sf.angleOffset;
+      const wave = Math.sin(elapsed * 1.4 + sf.angleOffset) * 1.2;
+      const r = s.r + sf.radOffset;
+      const fx = Math.max(miramarShoreX(s.cz) + 46, s.cx + Math.cos(a) * r);
+      const fz = s.cz + Math.sin(a) * r;
+      const gy = miramarHeight(fx, fz);
+      const fy = Math.min(-1.4, Math.max(gy + 0.65, s.y + sf.yOffset + wave * 0.35));
+      const heading = (s.speed > 0 ? -a : -a + Math.PI) + Math.sin(elapsed * 14 + i) * 0.07;
+      eu.set(0, heading, 0);
+      sc.setScalar(sf.scale);
+      m4.compose(new THREE.Vector3(fx, fy, fz), qt.setFromEuler(eu), sc);
+      sardineMesh.setMatrixAt(i, m4);
+    }
+    sardineMesh.instanceMatrix.needsUpdate = true;
 
     // Update adult Olive Ridley turtle in deep offshore shelf (<= -0.95m)
     const ta = elapsed * 0.08;

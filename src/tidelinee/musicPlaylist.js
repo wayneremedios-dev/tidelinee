@@ -5,6 +5,16 @@
 
 export const MUSIC_PLAYLIST = [
   {
+    title: 'ambient',
+    artist: 'leberch',
+    src: '/audio/leberch-ambient.mp3',
+  },
+  {
+    title: 'lofi',
+    artist: 'velariomusic',
+    src: '/audio/velariomusic-lofi.mp3',
+  },
+  {
     title: 'Arabian Sea Drift (Ambient)',
     artist: 'Tidelinee Synth',
     preset: 'drift',

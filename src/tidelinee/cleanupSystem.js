@@ -3,44 +3,44 @@ import { miramarHeight, miramarShoreX } from './miramarLayout.js';
 
 const CONSERVATION_NOTES = [
   {
-    title: 'Arabian Sea Microplastics',
-    text: 'Single-use bottles break down into microplastics under Goa’s tropical sun and tides, entering coastal food webs within weeks.',
+    title: '450 Years in the Sea',
+    text: 'NOAA estimates a single plastic beverage bottle can persist in marine environments for up to 450 years—breaking into microplastics rather than truly biodegrading. One second at a bin prevents centuries of waste.',
   },
   {
-    title: 'Olive Ridley Nesting',
-    text: 'Goa’s sandy beaches like Morjim, Galgibaga, and Miramar border vital sea turtle corridors—clear shorelines keep hatchlings safe.',
+    title: "Microplastics on Goa's Coast",
+    text: "Studies by Goa's CSIR–National Institute of Oceanography (Dona Paula) have found microplastic fragments across west-coast sandy beaches, where they can absorb coastal pollutants. Carrying your waste back protects the shore.",
   },
   {
-    title: 'Monsoon Marine Debris',
-    text: 'Strong southwest monsoon currents wash inland wrappers and plastics back onto Miramar’s tide line between June and September.',
+    title: '11 Million Tonnes Every Year',
+    text: "According to UNEP, roughly 11 million tonnes of plastic waste enter the world's oceans each year. Most coastal litter starts on land—choosing not to litter is the simplest fix.",
   },
   {
-    title: 'Ghost Nets & Rampon Fisheries',
-    text: 'Discarded nylon fishing nets drift along the Mandovi mouth, entangling crabs, fish, and harming traditional Goan rampon fishers.',
+    title: 'Monsoon Tides Bring It Back',
+    text: "CSIR–NIO research shows that India's southwest monsoon winds and onshore currents push offshore marine debris right back onto Goa's beaches. What gets dropped into the sea never really disappears.",
   },
   {
-    title: 'Aluminum in the Surf',
-    text: 'Aluminum cans can take up to 200 years to corrode in seawater, yet recycling a single can saves enough energy to power a lamp for hours.',
+    title: 'Aluminum Is Infinitely Recyclable',
+    text: 'NOAA estimates discarded aluminum cans take 80 to 200 years to break down at sea—yet aluminum can be recycled endlessly without losing quality when placed in a bin.',
   },
   {
-    title: 'Sandbar Ecosystems',
-    text: 'Miramar’s shifting sandbars shelter sandpipers, ghost crabs, and shorebirds that mistake bright plastic fragments for food.',
+    title: 'Ghost Gear & Marine Life',
+    text: 'UNEP identifies abandoned or lost fishing gear ("ghost nets") as one of the deadliest forms of marine plastic pollution, continuing to trap fish and coastal wildlife long after being discarded.',
   },
   {
-    title: 'Mandovi Estuary Health',
-    text: 'Because Miramar sits right where the Mandovi River meets the Arabian Sea, litter here travels between mangroves and open ocean.',
+    title: '600-Year Fishing Line',
+    text: 'Discarded nylon monofilament fishing line can persist in the ocean for up to 600 years (NOAA), creating long-term entanglement hazards for seabirds, fish, and marine mammals.',
   },
   {
-    title: 'Every Piece Counts',
-    text: 'Community morning cleanups across Panaji keep tonnes of plastic out of the sea each year—thank you for walking with care.',
+    title: "Goa's Protected Turtle Beaches",
+    text: 'While Miramar is a busy city shore, Goa’s protected beaches—Morjim, Mandrem, Agonda, and Galgibaga—host nesting Olive Ridley sea turtles from November to February. Keeping all Goan waters litter-free helps them thrive.',
   },
   {
-    title: 'Protecting Coastal Dunes',
-    text: 'Clean upper beaches allow native spinifex and casuarina roots to stabilize the sand naturally against high-tide erosion.',
+    title: 'Protecting Schedule I Wildlife',
+    text: "All five sea turtle species in Indian waters are protected under Schedule I of India's Wildlife (Protection) Act, 1972. Coastal plastic drifting along currents can easily be mistaken for jellyfish at sea.",
   },
   {
-    title: 'Shared Responsibility',
-    text: 'Carrying one extra wrapper to a bin takes seconds—and keeps Goa’s coast thriving for everyone.',
+    title: 'Small Habit, Massive Impact',
+    text: "Keeping a beach clean isn't a grand gesture—it's carrying back one bottle, one wrapper, or one cup. A tiny everyday convenience that leaves Goa's coastline thriving for everyone.",
   },
 ];
 

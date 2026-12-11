@@ -18,6 +18,11 @@ export class ZenMode {
     this.savedPitch = 0;
     this.targetPos = new THREE.Vector3();
     this.targetQuat = new THREE.Quaternion();
+    this.baseYaw = 0;
+    this.yawOffset = 0;
+    this.pitch = 0.105; // ~+6 deg upward over the horizon
+    this.targetYawOffset = 0;
+    this.targetPitch = 0.105;
     this._euler = new THREE.Euler(0, 0, 0, 'YXZ');
   }
 
@@ -46,14 +51,27 @@ export class ZenMode {
 
     if (seat) {
       this.targetPos.set(seat.x, seat.y + 0.72, seat.z);
-      // Pitch +5 deg upward so ~90% of viewport is shimmering ocean, sun & sky
-      this._euler.set(0.088, seat.yaw, 0, 'YXZ');
+      this.baseYaw = seat.yaw;
     } else {
       this.targetPos.set(player.pos.x, player.pos.y - 0.55, player.pos.z);
-      this._euler.set(0.085, -Math.PI * 0.44, 0, 'YXZ');
+      this.baseYaw = -Math.PI * 0.44;
     }
+    this.yawOffset = 0;
+    this.targetYawOffset = 0;
+    this.pitch = 0.105;
+    this.targetPitch = 0.105;
+    this._euler.set(this.pitch, this.baseYaw, 0, 'YXZ');
     this.targetQuat.setFromEuler(this._euler);
     player.setEnabled(false);
+  }
+
+  lookDelta(dYaw, dPitch) {
+    if (!this.active) return;
+    const maxYaw = THREE.MathUtils.degToRad(65);
+    const minPitch = THREE.MathUtils.degToRad(-12);
+    const maxPitch = THREE.MathUtils.degToRad(50);
+    this.targetYawOffset = THREE.MathUtils.clamp(this.targetYawOffset + dYaw, -maxYaw, maxYaw);
+    this.targetPitch = THREE.MathUtils.clamp(this.targetPitch + dPitch, minPitch, maxPitch);
   }
 
   exit(player) {
@@ -72,6 +90,12 @@ export class ZenMode {
     this.timer += dt;
 
     const k = Math.min(1, dt * 3.5);
+    const lookDamp = 1 - Math.exp(-16 * dt);
+    this.yawOffset += (this.targetYawOffset - this.yawOffset) * lookDamp;
+    this.pitch += (this.targetPitch - this.pitch) * lookDamp;
+    this._euler.set(this.pitch, this.baseYaw + this.yawOffset, 0, 'YXZ');
+    this.targetQuat.setFromEuler(this._euler);
+
     this.camera.position.lerp(this.targetPos, k);
     this.camera.quaternion.slerp(this.targetQuat, k);
 
@@ -86,11 +110,15 @@ export class ZenMode {
     if (cyc < 5) {
       const t = cyc / 5;
       const ease = t * t * (3 - 2 * t);
+      const startBlur = cycleIdx === 0 ? 0 : 5;
       return {
         phase: 'Inhale',
         remaining: Math.ceil(5 - cyc),
         scale: 0.68 + 0.47 * ease,
-        focusBlur: ease, // 0 -> 1 smoothly blurring outer periphery
+        blurPx: startBlur + (16 - startBlur) * ease,
+        innerPct: 44 - 28 * ease,
+        outerPct: 78 - 32 * ease,
+        vignette: 0.18 + 0.34 * ease,
       };
     }
     if (cyc < 10) {
@@ -98,7 +126,10 @@ export class ZenMode {
         phase: 'Hold',
         remaining: Math.ceil(10 - cyc),
         scale: 1.15,
-        focusBlur: 1.0,
+        blurPx: 16,
+        innerPct: 16,
+        outerPct: 46,
+        vignette: 0.52,
       };
     }
     const t = (cyc - 10) / 5;
@@ -107,7 +138,10 @@ export class ZenMode {
       phase: 'Exhale',
       remaining: Math.ceil(15 - cyc),
       scale: 1.15 - 0.47 * ease,
-      focusBlur: 1.0 - ease, // 1 -> 0 smoothly clearing periphery
+      blurPx: 16 - 11 * ease, // relaxes to 5px residual dreamy periphery
+      innerPct: 16 + 28 * ease,
+      outerPct: 46 + 32 * ease,
+      vignette: 0.52 - 0.28 * ease,
     };
   }
 }

@@ -153,7 +153,7 @@
 
     .t-zen-ui {
       position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-      padding-bottom: 42px; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; z-index: 23;
+      padding-bottom: 42px; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; z-index: 42;
     }
     .t-zen-ui.is-visible { opacity: 1; }
     .t-zen-circle {
@@ -165,13 +165,9 @@
     .t-zen-sec { font-size: 0.72rem; opacity: 0.75; color: #ffe3b3; margin-top: 2px; }
     .t-zen-hint { margin-top: 16px; font-size: 11px; letter-spacing: 0.08em; color: rgba(255, 244, 228, 0.78); }
 
-    .t-zen-blur {
-      position: fixed; inset: 0; pointer-events: none; z-index: 21; opacity: 0;
-      backdrop-filter: blur(11px); -webkit-backdrop-filter: blur(11px);
-      background: radial-gradient(circle at 50% 48%, rgba(0,0,0,0) 32%, rgba(8, 12, 16, 0.42) 100%);
-      -webkit-mask-image: radial-gradient(circle at 50% 48%, transparent 28%, rgba(0,0,0,0.65) 62%, black 92%);
-      mask-image: radial-gradient(circle at 50% 48%, transparent 28%, rgba(0,0,0,0.65) 62%, black 92%);
-      transition: opacity 0.25s linear;
+    #zen-blur-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0;
+      transition: opacity 0.35s ease;
     }
 
     .t-mission {
@@ -321,9 +317,34 @@
     .t-mob-swim-row { display: flex; gap: 8px; }
     .t-mob-exit {
       position: fixed; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-      z-index: 29; display: none;
+      z-index: 45; display: none;
     }
     .t-mob-exit.is-visible { display: inline-flex; }
+
+    /* Optional Mobile Look Arrow Pad (mid-right edge, non-clashing) */
+    .t-seg { display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255, 224, 175, 0.3); }
+    .t-seg-btn {
+      padding: 4px 10px; border: 0; background: rgba(18, 22, 26, 0.7); color: rgba(255, 244, 228, 0.75);
+      font-size: 0.76rem; cursor: pointer;
+    }
+    .t-seg-btn.is-active { background: rgba(245, 196, 67, 0.28); color: #fff6e8; font-weight: 600; }
+
+    .t-arrow-pad {
+      position: fixed; right: 16px; bottom: 168px; width: 124px; height: 124px; z-index: 28;
+      display: none; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 4px;
+      pointer-events: auto; touch-action: none;
+    }
+    .mobile .t-arrow-pad.is-visible { display: grid; }
+    .t-arr-btn {
+      border-radius: 10px; border: 1px solid rgba(255, 236, 205, 0.25);
+      background: rgba(14, 24, 34, 0.56); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      color: #fff6e8; font-size: 15px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    .t-arr-btn:active { background: rgba(245, 196, 67, 0.35); border-color: rgba(245, 196, 67, 0.75); }
+    @media (orientation: landscape) and (max-height: 500px) {
+      .t-arrow-pad { bottom: 118px; }
+    }
 
     .t-mob-icon-btn {
       display: none; width: 34px; height: 34px; border-radius: 50%; align-items: center; justify-content: center;

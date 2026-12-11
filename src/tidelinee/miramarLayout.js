@@ -56,6 +56,9 @@ export const MIRAMAR = {
   viewfinder: { x: -0.68, y: 2.6, z: 18.0, yaw: -Math.PI * 0.48 },
   // Promenade Goan Beach Welcome Signboard (left garden edge ahead of spawn)
   signboard: { x: -6.35, y: 2.6, z: 23.0, yaw: 0.48 },
+  // Beached traditional Goan canoe & wooden waste bin
+  canoe: { x: 2.4, z: -62.0, yaw: -0.88 },
+  wasteBin: { x: -5.3, z: -9.4, radius: 0.55 },
   // Distant geography (Aguada headland pushed ~3.5x offshore, Reis Magos across Mandovi)
   aguada: {
     x: 1220,
@@ -144,8 +147,8 @@ export function miramarHeight(x, z) {
       hBeach += 0.25 * Math.sin(x * 0.07 + z * 0.04) * smoothstep(-12, -35, x);
     }
   } else {
-    // Offshore: gentle slope through 0m down to -3.6m at +46m, then deeper shelf
-    hBeach = -3.6 * smoothstep(0, 46, dSea) - 8.5 * smoothstep(46, 180, dSea);
+    // Offshore: gentle slope through 0m down to -3.6m at +46m, then deeper shelf (-6.5m to -9.0m)
+    hBeach = -3.6 * smoothstep(0, 46, dSea) - 5.4 * smoothstep(46, 120, dSea) - 6.0 * smoothstep(120, 240, dSea);
     // Deeper trough in the curving bay indent past the stairs
     const bayTrough = Math.exp(-(((z + 28) / 16) ** 2)) * Math.exp(-(((dSea - 12) / 14) ** 2));
     hBeach -= 0.65 * bayTrough;
@@ -228,12 +231,47 @@ export function clampPlayerPosition(x, z, margin = 0.45) {
   } else if (z > S.zEnd - 0.3) {
     x = Math.max(S.xMin + margin + 0.25, Math.min(S.xMax - margin - 0.15, x));
   } else {
-    // Bounded landward by laterite boundary wall at x ~ -7, and generous seaward swim limit
-    x = Math.max(B.xLandLimit, Math.min(180, x));
+    // Bounded landward by laterite boundary wall at x ~ -7, and soft outer ocean swim boundary (~102m offshore)
+    const maxOceanX = miramarShoreX(z) + 102;
+    let hitOuter = false;
+    if (x > maxOceanX) {
+      x = maxOceanX;
+      hitOuter = true;
+    }
+    x = Math.max(B.xLandLimit, x);
     if (z > -8.6 && x > S.xMax - 0.15) {
       z = -8.6;
     }
+
+    // Gentle collision around the wooden waste bin at the foot of the stairs
+    const wb = MIRAMAR.wasteBin;
+    const bdx = x - wb.x;
+    const bdz = z - wb.z;
+    const bd = Math.hypot(bdx, bdz);
+    const minBinD = wb.radius + margin * 0.6;
+    if (bd < minBinD && bd > 1e-4) {
+      x = wb.x + (bdx / bd) * minBinD;
+      z = wb.z + (bdz / bd) * minBinD;
+    }
+
+    // Gentle 3-sphere capsule collision around the 5.8m scaled beached Goan canoe
+    const cn = MIRAMAR.canoe;
+    const fx = -Math.sin(cn.yaw);
+    const fz = -Math.cos(cn.yaw);
+    for (const offset of [-1.75, 0, 1.75]) {
+      const cx = cn.x + fx * offset;
+      const cz = cn.z + fz * offset;
+      const cdx = x - cx;
+      const cdz = z - cz;
+      const cd = Math.hypot(cdx, cdz);
+      const minCD = 1.05 + margin * 0.5;
+      if (cd < minCD && cd > 1e-4) {
+        x = cx + (cdx / cd) * minCD;
+        z = cz + (cdz / cd) * minCD;
+      }
+    }
+    return { x, z, hitOuter };
   }
 
-  return { x, z };
+  return { x, z, hitOuter: false };
 }

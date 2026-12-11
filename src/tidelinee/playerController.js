@@ -16,7 +16,7 @@ const SURFACE_PROFILES = {
 };
 
 export class PlayerController {
-  constructor(camera, domElement, { mobile = false, onStep = null, onLockChange = null, onFirstWalk = null, onPauseRequest = null } = {}) {
+  constructor(camera, domElement, { mobile = false, onStep = null, onLockChange = null, onFirstWalk = null, onPauseRequest = null, onOuterSwimBoundary = null } = {}) {
     this.camera = camera;
     this.domElement = domElement;
     this.mobile = mobile;
@@ -24,6 +24,8 @@ export class PlayerController {
     this.onLockChange = onLockChange;
     this.onFirstWalk = onFirstWalk;
     this.onPauseRequest = onPauseRequest;
+    this.onOuterSwimBoundary = onOuterSwimBoundary;
+    this._lastOuterNotice = -10;
 
     this.enabled = true;
     this.locked = false;
@@ -52,6 +54,10 @@ export class PlayerController {
     this.prevBobSign = 1;
     this.keys = new Set();
     this.joyInput = { x: 0, y: 0 };
+    this.lookMode = 'touch'; // 'touch' | 'arrows'
+    this.arrowLook = { x: 0, y: 0 };
+    this.targetYaw = this.yaw;
+    this.targetPitch = this.pitch;
     this.lookTouchId = null;
     this.lookLast = { x: 0, y: 0 };
 
@@ -61,7 +67,7 @@ export class PlayerController {
 
     this._bindEvents();
     if (this.mobile) this._createMobileControls();
-    this.syncCamera();
+    this.resetToSpawn();
   }
 
   _bindEvents() {
@@ -84,6 +90,8 @@ export class PlayerController {
       const sens = 0.0021;
       this.yaw -= e.movementX * sens;
       this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * sens, -1.25, 1.25);
+      this.targetYaw = this.yaw;
+      this.targetPitch = this.pitch;
     };
     this._onPointerLockChange = () => {
       this.locked = document.pointerLockElement === this.domElement;
@@ -106,7 +114,7 @@ export class PlayerController {
 
     if (this.mobile) {
       this.domElement.addEventListener('touchstart', (e) => {
-        if (!this.enabled) return;
+        if (!this.enabled || this.lookMode !== 'touch') return;
         for (const t of e.changedTouches) {
           if (this.lookTouchId === null && t.identifier !== this.joyTouchId && t.clientX > window.innerWidth * 0.28) {
             this.lookTouchId = t.identifier;
@@ -117,16 +125,16 @@ export class PlayerController {
       }, { passive: true });
 
       this.domElement.addEventListener('touchmove', (e) => {
-        if (!this.enabled || this.lookTouchId === null) return;
+        if (!this.enabled || this.lookMode !== 'touch' || this.lookTouchId === null) return;
         for (const t of e.changedTouches) {
           if (t.identifier === this.lookTouchId) {
             const dx = t.clientX - this.lookLast.x;
             const dy = t.clientY - this.lookLast.y;
             this.lookLast.x = t.clientX;
             this.lookLast.y = t.clientY;
-            // Inverted "drag the world" feel on touch devices
-            this.yaw += dx * 0.0044;
-            this.pitch = THREE.MathUtils.clamp(this.pitch + dy * 0.0038, -1.22, 1.22);
+            // Standard intuitive touch-drag (right -> right, up -> up) with lower pitch sensitivity
+            this.targetYaw -= dx * 0.0042;
+            this.targetPitch = THREE.MathUtils.clamp(this.targetPitch - dy * 0.0023, -1.22, 1.22);
           }
         }
       }, { passive: true });
@@ -180,11 +188,10 @@ export class PlayerController {
     this.mobileJoyEl = zone;
     this.joyTouchId = null;
 
-    const maxR = 36;
+    this.joyOrigin = null;
     const updateJoy = (clientX, clientY) => {
-      const rect = zone.getBoundingClientRect();
-      const cx = rect.left + rect.width * 0.5;
-      const cy = rect.top + rect.height * 0.5;
+      if (!this.joyOrigin) return;
+      const { cx, cy, maxR } = this.joyOrigin;
       let dx = clientX - cx;
       let dy = clientY - cy;
       const d = Math.hypot(dx, dy);
@@ -193,20 +200,39 @@ export class PlayerController {
         dy = (dy / d) * maxR;
       }
       knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      const nx = dx / maxR;
-      const ny = -dy / maxR;
-      this.joyInput.x = nx;
-      this.joyInput.y = ny;
 
-      const sprint = Math.hypot(nx, ny) >= 0.8;
-      this.joySprint = sprint;
-      zone.style.borderColor = sprint ? 'rgba(245, 196, 67, 0.85)' : 'rgba(255, 236, 205, 0.26)';
-      zone.style.boxShadow = sprint ? '0 0 16px rgba(245, 196, 67, 0.45)' : 'none';
+      const rawMag = Math.min(1, d / maxR);
+      const deadzone = 0.12;
+      if (rawMag <= deadzone) {
+        this.joyInput.x = 0;
+        this.joyInput.y = 0;
+        this.joySprint = false;
+      } else {
+        // Smooth cubic response curve for calm thumb nudges
+        const norm = (rawMag - deadzone) / (1 - deadzone);
+        const curved = norm * norm * (0.45 + 0.55 * norm);
+        const ux = d > 1e-4 ? dx / d : 0;
+        const uy = d > 1e-4 ? -dy / d : 0;
+        this.joyInput.x = ux * curved;
+        this.joyInput.y = uy * curved;
+        this.joySprint = rawMag >= 0.85;
+      }
+
+      zone.style.borderColor = this.joySprint ? 'rgba(245, 196, 67, 0.85)' : 'rgba(255, 236, 205, 0.26)';
+      zone.style.boxShadow = this.joySprint ? '0 0 16px rgba(245, 196, 67, 0.45)' : 'none';
     };
 
     zone.addEventListener('touchstart', (e) => {
       e.stopPropagation();
       const t = e.changedTouches[0];
+      const rect = zone.getBoundingClientRect();
+      const w = rect.width > 0 ? rect.width : 110;
+      const h = rect.height > 0 ? rect.height : 110;
+      this.joyOrigin = {
+        cx: rect.left + w * 0.5,
+        cy: rect.top + h * 0.5,
+        maxR: Math.max(36, w * 0.34) || 55,
+      };
       this.joyTouchId = t.identifier;
       updateJoy(t.clientX, t.clientY);
     }, { passive: true });
@@ -220,6 +246,7 @@ export class PlayerController {
       for (const t of e.changedTouches) {
         if (t.identifier === this.joyTouchId) {
           this.joyTouchId = null;
+          this.joyOrigin = null;
           this.joySprint = false;
           knob.style.transform = 'translate(0px, 0px)';
           zone.style.borderColor = 'rgba(255, 236, 205, 0.26)';
@@ -231,6 +258,18 @@ export class PlayerController {
     };
     zone.addEventListener('touchend', resetJoy, { passive: true });
     zone.addEventListener('touchcancel', resetJoy, { passive: true });
+  }
+
+  setLookMode(mode) {
+    this.lookMode = mode === 'arrows' ? 'arrows' : 'touch';
+    this.lookTouchId = null;
+    this.arrowLook.x = 0;
+    this.arrowLook.y = 0;
+  }
+
+  setArrowLook(x, y) {
+    this.arrowLook.x = x;
+    this.arrowLook.y = y;
   }
 
   setTouchSwim(dive, surface) {
@@ -257,9 +296,12 @@ export class PlayerController {
   resetInputs() {
     this.keys.clear();
     this.sprintBlend = 0;
+    this.joySprint = false;
     this.moveVel.set(0, 0);
     this.joyInput.x = 0;
     this.joyInput.y = 0;
+    this.arrowLook.x = 0;
+    this.arrowLook.y = 0;
   }
 
   resetToSpawn() {
@@ -271,6 +313,8 @@ export class PlayerController {
     this.smoothGroundY = MIRAMAR.spawn.y;
     this.yaw = MIRAMAR.spawn.yaw;
     this.pitch = -0.025;
+    this.targetYaw = this.yaw;
+    this.targetPitch = this.pitch;
     this.isSwimming = false;
     this.diveOffset = 0;
     this.resetInputs();
@@ -316,6 +360,17 @@ export class PlayerController {
 
   update(dt, waterSurfaceY = 0) {
     if (!this.enabled) return;
+    dt = Math.min(dt, 0.05);
+
+    if (this.mobile) {
+      if (this.lookMode === 'arrows' && (this.arrowLook.x !== 0 || this.arrowLook.y !== 0)) {
+        this.targetYaw -= this.arrowLook.x * 1.45 * dt;
+        this.targetPitch = THREE.MathUtils.clamp(this.targetPitch + this.arrowLook.y * 0.95 * dt, -1.22, 1.22);
+      }
+      const damp = 1 - Math.exp(-18 * dt);
+      this.yaw += (this.targetYaw - this.yaw) * damp;
+      this.pitch += (this.targetPitch - this.pitch) * damp;
+    }
 
     // Gather movement input (WASD / Arrows on desktop, virtual thumbstick on mobile)
     let moveF = this.joyInput.y;
@@ -371,6 +426,13 @@ export class PlayerController {
       const clamped = clampPlayerPosition(nx, nz);
       this.pos.x = clamped.x;
       this.pos.z = clamped.z;
+      if (clamped.hitOuter) {
+        const now = performance.now() * 0.001;
+        if (now - this._lastOuterNotice > 6) {
+          this._lastOuterNotice = now;
+          this.onOuterSwimBoundary?.();
+        }
+      }
 
       if (!this.isSwimming) {
         const rate = prof.stepRate * (1.0 + 0.4 * this.sprintBlend);
@@ -399,7 +461,7 @@ export class PlayerController {
       } else if (this.diveOffset > -0.1) {
         this.diveOffset += (0 - this.diveOffset) * Math.min(1, dt * 3);
       }
-      const minEyeY = Math.max(-6.5, newGroundY + 0.45);
+      const minEyeY = Math.max(-7.5, newGroundY + 0.45);
       const surfEyeY = waterSurfaceY + 0.28;
       this.diveOffset = Math.max(minEyeY - surfEyeY, Math.min(0, this.diveOffset));
       const targetY = surfEyeY + this.diveOffset;

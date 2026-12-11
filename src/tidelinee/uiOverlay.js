@@ -28,6 +28,8 @@ export function createUIOverlay({
   onStart,
   onQualityChange,
   onSkyToggle,
+  onLookModeChange,
+  onArrowLook,
   onPauseToggle,
   onResetTide,
   onReturnSpawn,
@@ -80,6 +82,15 @@ export function createUIOverlay({
           <span class="t-pause-label">Sky Atmosphere</span>
           <button id="t-sky-btn" class="t-pause-select" type="button">Golden Hour</button>
         </div>
+
+        ${mobile ? `
+        <div class="t-pause-row">
+          <span class="t-pause-label">Look Controls</span>
+          <div class="t-seg">
+            <button id="t-look-touch" class="t-seg-btn is-active" type="button">Touch Drag</button>
+            <button id="t-look-arrows" class="t-seg-btn" type="button">Arrow Pad</button>
+          </div>
+        </div>` : ''}
 
         <div class="t-controls-muted">
           ${mobile
@@ -204,13 +215,19 @@ export function createUIOverlay({
       <div class="t-vf-hint">${mobile ? 'Drag to Pan' : 'Move Mouse to Pan • E / Esc / Move to Exit'}</div>
     </div>
 
-    <div id="t-zen-blur" class="t-zen-blur"></div>
+    <div id="zen-blur-overlay"></div>
     <div id="t-zen-ui" class="t-zen-ui">
       <div id="t-zen-circle" class="t-zen-circle">
         <span id="t-zen-phase" class="t-zen-phase">Inhale</span>
         <span id="t-zen-sec" class="t-zen-sec">5</span>
       </div>
       <div class="t-zen-hint">Press B or Move to stand up</div>
+    </div>
+
+    <div id="t-arrow-pad" class="t-arrow-pad">
+      <div></div><button id="t-arr-up" class="t-arr-btn" type="button" aria-label="Look Up">&uarr;</button><div></div>
+      <button id="t-arr-left" class="t-arr-btn" type="button" aria-label="Look Left">&larr;</button><div></div><button id="t-arr-right" class="t-arr-btn" type="button" aria-label="Look Right">&rarr;</button>
+      <div></div><button id="t-arr-down" class="t-arr-btn" type="button" aria-label="Look Down">&darr;</button><div></div>
     </div>
 
     <div id="t-mob-actions" class="t-mob-actions">
@@ -235,7 +252,7 @@ export function createUIOverlay({
           <button id="t-music-next" class="t-m-btn" type="button" title="Next Track (N)">&#9654;&#10074;</button>
         </div>
         <div class="t-music-sliders">
-          <label class="t-slider-row"><span>Music</span><input id="t-vol-music" type="range" min="0" max="1" step="0.02" value="0.45"></label>
+          <label class="t-slider-row"><span>Music</span><input id="t-vol-music" type="range" min="0" max="1" step="0.02" value="0.32"></label>
           <label class="t-slider-row"><span>Ocean</span><input id="t-vol-ocean" type="range" min="0" max="1" step="0.02" value="0.65"></label>
         </div>
       </div>
@@ -285,11 +302,14 @@ export function createUIOverlay({
   const noteBody = root.querySelector('#t-note-body');
   const noteClose = root.querySelector('#t-note-close');
   const vfOverlay = root.querySelector('#t-viewfinder-overlay');
-  const zenBlur = root.querySelector('#t-zen-blur');
+  const zenBlur = root.querySelector('#zen-blur-overlay');
   const zenUi = root.querySelector('#t-zen-ui');
   const zenCircle = root.querySelector('#t-zen-circle');
   const zenPhase = root.querySelector('#t-zen-phase');
   const zenSec = root.querySelector('#t-zen-sec');
+  const arrowPad = root.querySelector('#t-arrow-pad');
+  const lookTouchBtn = root.querySelector('#t-look-touch');
+  const lookArrowsBtn = root.querySelector('#t-look-arrows');
 
   const mobPrimary = root.querySelector('#t-mob-primary');
   const mobSkip = root.querySelector('#t-mob-skip');
@@ -316,6 +336,7 @@ export function createUIOverlay({
   let skipToastTimer = null;
   let started = false;
   let isSunsetDusk = false;
+  let arrowPadEnabled = false;
 
   function showLanding(paused = false) {
     infoModal.classList.add('is-hidden');
@@ -393,6 +414,8 @@ export function createUIOverlay({
     }
     mobSkip.classList.toggle('is-hidden', !canSkip);
     mobSwimRow.classList.toggle('is-hidden', !isSwimming);
+    const showArrows = arrowPadEnabled && !exitLabel && !isMenuOpen();
+    arrowPad.classList.toggle('is-visible', showArrows);
     if (exitLabel) {
       mobExitBtn.textContent = exitLabel;
       mobExitBtn.classList.add('is-visible');
@@ -401,13 +424,13 @@ export function createUIOverlay({
     }
   }
 
-  function showSkipToast(text) {
+  function showSkipToast(text, duration = 2800) {
     skipToast.textContent = text;
     skipToast.classList.add('is-visible');
     clearTimeout(skipToastTimer);
     skipToastTimer = setTimeout(() => {
       skipToast.classList.remove('is-visible');
-    }, 2800);
+    }, duration);
   }
 
   function setViewfinderActive(active) {
@@ -455,6 +478,8 @@ export function createUIOverlay({
     if (!zenState) {
       zenUi.classList.remove('is-visible');
       zenBlur.style.opacity = '0';
+      zenBlur.style.backdropFilter = 'blur(0px)';
+      zenBlur.style.webkitBackdropFilter = 'blur(0px)';
       return;
     }
     zenUi.classList.add('is-visible');
@@ -463,7 +488,19 @@ export function createUIOverlay({
     zenPhase.textContent = zenState.phase;
     zenSec.textContent = String(zenState.remaining);
     zenCircle.style.transform = `scale(${zenState.scale.toFixed(3)})`;
-    zenBlur.style.opacity = zenState.focusBlur.toFixed(3);
+
+    const blurVal = `blur(${zenState.blurPx.toFixed(1)}px)`;
+    const inner = zenState.innerPct.toFixed(1);
+    const mid = ((zenState.innerPct + zenState.outerPct) * 0.5).toFixed(1);
+    const outer = zenState.outerPct.toFixed(1);
+    const mask = `radial-gradient(circle at 50% 48%, transparent ${inner}%, rgba(0,0,0,0.45) ${mid}%, black ${outer}%)`;
+
+    zenBlur.style.opacity = '1';
+    zenBlur.style.backdropFilter = blurVal;
+    zenBlur.style.webkitBackdropFilter = blurVal;
+    zenBlur.style.maskImage = mask;
+    zenBlur.style.webkitMaskImage = mask;
+    zenBlur.style.background = `radial-gradient(circle at 50% 48%, rgba(0,0,0,0) ${inner}%, rgba(8,12,16,${zenState.vignette.toFixed(2)}) 100%)`;
   }
 
   function setMusicState(playing, track) {
@@ -538,6 +575,34 @@ export function createUIOverlay({
   mobDive.addEventListener('touchend', (e) => { e.stopPropagation(); onMobileSwimInput?.(false, false); }, { passive: true });
   mobSurface.addEventListener('touchstart', (e) => { e.stopPropagation(); onMobileSwimInput?.(false, true); }, { passive: true });
   mobSurface.addEventListener('touchend', (e) => { e.stopPropagation(); onMobileSwimInput?.(false, false); }, { passive: true });
+
+  if (mobile && lookTouchBtn && lookArrowsBtn) {
+    lookTouchBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      arrowPadEnabled = false;
+      lookTouchBtn.classList.add('is-active');
+      lookArrowsBtn.classList.remove('is-active');
+      onLookModeChange?.('touch');
+    });
+    lookArrowsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      arrowPadEnabled = true;
+      lookArrowsBtn.classList.add('is-active');
+      lookTouchBtn.classList.remove('is-active');
+      onLookModeChange?.('arrows');
+    });
+
+    const bindArr = (id, ax, ay) => {
+      const btn = root.querySelector(id);
+      btn.addEventListener('touchstart', (e) => { e.stopPropagation(); onArrowLook?.(ax, ay); }, { passive: true });
+      btn.addEventListener('touchend', (e) => { e.stopPropagation(); onArrowLook?.(0, 0); }, { passive: true });
+      btn.addEventListener('touchcancel', (e) => { e.stopPropagation(); onArrowLook?.(0, 0); }, { passive: true });
+    };
+    bindArr('#t-arr-left', -1, 0);
+    bindArr('#t-arr-right', 1, 0);
+    bindArr('#t-arr-up', 0, 1);
+    bindArr('#t-arr-down', 0, -1);
+  }
 
   return {
     showLanding,
