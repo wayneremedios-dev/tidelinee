@@ -60,8 +60,9 @@ const ALBEDO = /* glsl */`
   float n1 = tn(vWPos.xz * 0.08), n2 = tn(vWPos.xz * 0.6), n3 = tn(vWPos.xz * 0.013);
   vec3 sand = mix(vec3(0.80, 0.71, 0.53), vec3(0.72, 0.62, 0.45), n1) * (0.92 + 0.16 * n2);
   vec3 seabed = mix(vec3(0.78, 0.72, 0.56), vec3(0.62, 0.58, 0.44), n1 * n3);
-  vec3 grass = mix(vec3(0.20, 0.30, 0.10), vec3(0.33, 0.37, 0.15), n1) * (0.85 + 0.3 * n2);
-  vec3 rock = mix(vec3(0.33, 0.31, 0.29), vec3(0.45, 0.41, 0.36), n2) * (0.8 + 0.4 * n3);
+  // Warm Goan golden-tan dry sand with subtle mottled variation for the upper beach
+  vec3 drySand = mix(vec3(0.76, 0.64, 0.44), vec3(0.66, 0.54, 0.36), n1 * 0.65 + n3 * 0.35) * (0.90 + 0.18 * n2);
+  vec3 rock = mix(vec3(0.22, 0.21, 0.20), vec3(0.32, 0.29, 0.26), n2) * (0.82 + 0.36 * n3);
 #ifdef ROCK
   // banded stone (cavities come from the vertex colour), a dark weed-and-barnacle band
   // through the tidal range and salt-bleached patches on the dry tops
@@ -72,11 +73,10 @@ const ALBEDO = /* glsl */`
   albedo = mix(albedo, vec3(0.10, 0.11, 0.07) * (0.7 + 0.6 * r2), tide * 0.8);
   albedo = mix(albedo, vec3(0.80, 0.78, 0.72), smoothstep(0.7, 0.92, flat_) * smoothstep(1.0, 2.0, hgt) * smoothstep(0.55, 0.8, r2) * 0.55);
 #else
-  float sandLine = 2.4 + 1.6 * n3 + 0.8 * n1;
+  float sandLine = 0.85 + 0.55 * n3 + 0.35 * n1;
   vec3 albedo = mix(seabed, sand, smoothstep(-0.05, 0.05, hgt));
-  albedo = mix(albedo, grass, smoothstep(sandLine, sandLine + 1.5, hgt) * smoothstep(0.62, 0.8, flat_));
-  albedo = mix(albedo, rock, smoothstep(0.78, 0.62, flat_) * smoothstep(-6.0, 1.0, hgt));
-  albedo = mix(albedo, rock * 1.1, smoothstep(38.0, 52.0, hgt + n1 * 8.0));
+  albedo = mix(albedo, drySand, smoothstep(sandLine, sandLine + 1.1, hgt) * smoothstep(0.62, 0.8, flat_));
+  albedo = mix(albedo, rock, smoothstep(0.72, 0.52, flat_) * smoothstep(-4.0, 0.5, hgt));
 #endif
   // wet band above the waterline, plus where the swash has run (dries over seconds)
   vec3 sw = swash(vWPos.xz, hgt);
@@ -112,7 +112,7 @@ const RIPPLES = /* glsl */`
     vec2 fw = fwidth(vWPos.xz);
     float px = max(fw.x, fw.y);
     if (px < 0.5) {   // both ripple bands are faded out beyond this
-    float sandMask = (1.0 - smoothstep(sandLine - 0.5, sandLine + 0.5, hgt)) * smoothstep(0.85, 0.95, flat_);
+    float sandMask = smoothstep(0.85, 0.95, flat_);
     sandMask *= mix(1.0, 0.25, smoothstep(-0.3, 0.6, hgt)); // dry sand: faint wind ripples only
     // long wave-formed ripples (~1.6 m) and short ones (~0.3 m), each fading in and out
     // in patches
@@ -264,15 +264,8 @@ function rockGeometry() {
   return g;
 }
 
-// one big rock out in the surf on the swell-exposed coast (the default swell comes from
-// bearing -15 deg), in ~2.5 m of water so the swash wraps round it; the 'Surf rock'
-// camera looks at it
-export const heroRock = (() => {
-  const a = THREE.MathUtils.degToRad(-15);
-  let r = 100;
-  while (r < 900 && islandHeight(Math.cos(a) * r, Math.sin(a) * r) > -2.5) r += 1;
-  return { x: Math.cos(a) * r, z: Math.sin(a) * r };
-})();
+// Far-off dummy coordinate so no demo surf rock sits in the Miramar channel
+export const heroRock = { x: 9999, z: 9999 };
 
 function placeRocks(count, rand) {
   const out = [];
@@ -349,31 +342,12 @@ export function createTerrain({ sky, caustics, floatShadow, water, absorption, r
   const ground = new THREE.Mesh(geometry, groundMat);
   ground.castShadow = ground.receiveShadow = true;
 
-  let seed = 7;
-  const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-  const spots = placeRocks(90, rand);
-  spots.push({ ...heroRock, y: islandHeight(heroRock.x, heroRock.z) - 1.6, s: 0, hero: true });
-  const rockMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, envMapIntensity: 0.9, vertexColors: true });
-  patch(rockMat, uniforms, 'rock');
-  const rocks = new THREE.InstancedMesh(rockGeometry(), rockMat, spots.length);
-  const m = new THREE.Matrix4(), qt = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3();
-  spots.forEach((s, i) => {
-    e.set(rand() * 0.6, rand() * Math.PI * 2, rand() * 0.6);
-    if (s.hero) sc.set(9, 6, 7.5);
-    else sc.set(s.s * (0.8 + rand() * 0.6), s.s * (0.5 + rand() * 0.5), s.s * (0.8 + rand() * 0.6));
-    m.compose(new THREE.Vector3(s.x, s.y, s.z), qt.setFromEuler(e), sc);
-    rocks.setMatrixAt(i, m);
-    // footprint where the (deformed unit sphere) rock meets the sand
-    s.r = 0.95 * (sc.x + sc.z) / 2;
-  });
-  // rocks the waves and swash run into (the surf rock has its own treatment in the water)
-  const shoreRocks = spots.filter((s) => !s.hero && islandHeight(s.x, s.z) > -3 && islandHeight(s.x, s.z) < 2.5);
+  // Clear demo shoreline boulders for a serene Miramar Beach in Pass 1
+  const shoreRocks = [];
   Object.assign(uniforms, rockMaps(shoreRocks, water.uShoreExtent.value));
-  rocks.computeBoundingSphere();
-  rocks.castShadow = rocks.receiveShadow = true;
 
   const group = new THREE.Group();
-  group.add(ground, rocks);
-  for (const o of [ground, rocks]) o.layers.enable(reflectionLayer);
+  group.add(ground);
+  ground.layers.enable(reflectionLayer);
   return { group, uniforms, shoreRocks, patchProp: (m) => patch(m, uniforms, 'prop') };
 }

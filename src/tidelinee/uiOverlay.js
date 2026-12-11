@@ -1,0 +1,522 @@
+// Minimal glassmorphic Landing Overlay, Clean 2x2 Pause Menu, Goan SVG Logo,
+// Beach Guide Modal, Info Modal, Mobile Touch Action Pills & Music Mini-Player.
+
+const TIDELINEE_LOGO_SVG = `
+<svg class="t-logo-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <circle cx="32" cy="24" r="11" fill="#F5C443"/>
+  <path d="M10 38C17 33 25 33 32 38C39 43 47 43 54 38" stroke="#38BDF8" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M14 48C20 44 26 44 32 48C38 52 44 52 50 48" stroke="#1E7FA3" stroke-width="4.2" stroke-linecap="round"/>
+</svg>`;
+
+const CREATOR_CREDIT_HTML = `Made by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a>`;
+
+export function createUIOverlay({
+  mobile = false,
+  defaultQuality = 'Balanced',
+  initialTrack = { title: 'Arabian Sea Drift (Ambient)', artist: 'Tidelinee Synth' },
+  onStart,
+  onQualityChange,
+  onPauseToggle,
+  onResetTide,
+  onReturnSpawn,
+  onMusicToggle,
+  onMusicNext,
+  onMusicVolume,
+  onOceanVolume,
+  onMobileInteract,
+  onMobileSkip,
+  onMobileSwimInput,
+  onExitMode,
+}) {
+  const root = document.createElement('div');
+  root.id = 'tidelinee-ui';
+
+  const qualityOptions = `
+    ${mobile ? '<option value="Auto">Auto</option>' : ''}
+    <option value="Smooth">Smooth</option>
+    <option value="Balanced">Balanced</option>
+    <option value="High">High</option>
+  `;
+
+  root.innerHTML = `
+    <div id="t-landing" class="t-landing">
+      <div class="t-card">
+        <div class="t-logo-wrap">${TIDELINEE_LOGO_SVG}</div>
+        <h1 class="t-title">TIDELINEE</h1>
+        <p class="t-subtitle">Miramar Promenade, Goa</p>
+        <p class="t-mission">
+          Walk Goa’s Miramar coast at golden hour, breathe with the tide, and clear shoreline litter along the way.
+          A tiny mindful habit in real life protects our beaches and marine life for everyone.
+        </p>
+        <button id="t-start-btn" class="t-btn" type="button">Walk the Shore</button>
+      </div>
+    </div>
+
+    <div id="t-pause" class="t-landing is-hidden">
+      <div class="t-card t-pause-card">
+        <div class="t-logo-wrap">${TIDELINEE_LOGO_SVG}</div>
+        <p class="t-subtitle" style="margin: 2px 0 16px;">Miramar Promenade, Goa</p>
+
+        <div class="t-pause-row">
+          <span class="t-pause-label">Graphics Quality</span>
+          <select id="t-pause-quality" class="t-pause-select" aria-label="Graphics quality">
+            ${qualityOptions}
+          </select>
+        </div>
+
+        <div class="t-controls-muted">
+          ${mobile
+            ? `<div class="t-ctrl-item"><kbd>Left Pad</kbd><span>Walk / Sprint</span></div>
+               <div class="t-ctrl-item"><kbd>Right Drag</kbd><span>Look</span></div>
+               <div class="t-ctrl-item"><kbd>Action Pill</kbd><span>Collect / Sit</span></div>
+               <div class="t-ctrl-item"><kbd>Dive / Up</kbd><span>Swim</span></div>`
+            : `<div class="t-ctrl-item"><kbd>WASD</kbd><span>Walk</span></div>
+               <div class="t-ctrl-item"><kbd>Space</kbd>/<kbd>Shift</kbd><span>Run</span></div>
+               <div class="t-ctrl-item"><kbd>C</kbd>/<kbd>Ctrl</kbd><span>Dive</span></div>
+               <div class="t-ctrl-item"><kbd>E</kbd>/Click<span>Interact</span></div>
+               <div class="t-ctrl-item"><kbd>F</kbd><span>Skip Stone</span></div>
+               <div class="t-ctrl-item"><kbd>B</kbd><span>Zen Mode</span></div>
+               <div class="t-ctrl-item"><kbd>K</kbd>/<kbd>N</kbd><span>Music/Next</span></div>
+               <div class="t-ctrl-item"><kbd>Esc</kbd>/<kbd>M</kbd><span>Menu</span></div>`}
+        </div>
+
+        <div class="t-pause-grid">
+          <button id="t-resume-btn" class="t-grid-btn t-grid-btn-primary" type="button">Resume</button>
+          <button id="t-spawn-btn" class="t-grid-btn t-grid-btn-sec" type="button">Respawn</button>
+          <button id="t-info-pause-btn" class="t-grid-btn t-grid-btn-sec" type="button">About</button>
+          <button id="t-reset-tide-btn" class="t-grid-btn t-grid-btn-sec" type="button">Reset Tide</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="t-guide-modal" class="t-landing is-hidden">
+      <div class="t-card t-guide-card">
+        <div class="t-guide-head">
+          <div class="t-logo-wrap">${TIDELINEE_LOGO_SVG}</div>
+          <h2 class="t-pause-title" style="margin-bottom: 6px;">TIDELINEE BEACH</h2>
+          <p class="t-subtitle" style="margin: 0; font-size: 0.78rem; text-transform: none; letter-spacing: 0.04em;">
+            Welcome to Tidelinee Beach — inspired by Miramar Beach in Goa, India
+          </p>
+        </div>
+        <h3 class="t-guide-h3">Things to Do</h3>
+        <ol class="t-guide-list">
+          <li><strong>Beach &amp; Sea Cleanup</strong> — Collect 10 coastal waste items along the shore and floating in the surf.</li>
+          <li><strong>Meditation by the Deck Chairs</strong> — Sit on a beach lounger or promenade bench to breathe with the tide.</li>
+          <li><strong>Swim with the Fish &amp; Find Treasures</strong> — Dive into deeper waters to explore Goan marine life and uncover 3 hidden sea-glass gems.</li>
+          <li><strong>Kick the Beach Balls &amp; Skip Stones</strong> — Play along the sandbar or skip stones across the waves.</li>
+          <li><strong>Take in the Beauty of the Waves</strong> — Stroll the promenade, look through the scenic viewfinder, and unwind at golden hour.</li>
+        </ol>
+        <div class="t-credit" style="text-align: center;">${CREATOR_CREDIT_HTML}</div>
+        <div style="text-align: center;">
+          <button id="t-guide-close" class="t-btn" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="t-info-modal" class="t-landing is-hidden">
+      <div class="t-card t-info-card">
+        <h2 class="t-pause-title" style="margin-bottom: 12px;">ABOUT TIDELINEE</h2>
+        <p class="t-info-text">
+          Tidelinee is a peaceful 3D recreation inspired by Goa’s Miramar Beach Promenade at golden hour—designed as a quiet space to slow down, breathe with the Arabian Sea, and explore beneath the waves.
+        </p>
+        <p class="t-info-text">
+          Keeping our real beaches clean is a tiny everyday inconvenience—carrying a bottle or wrapper to the nearest bin—yet it creates massive, lasting positive outcomes for Goa’s coastal communities, nesting Olive Ridley turtles, and the entire marine ecosystem.
+        </p>
+        <div class="t-credit">${CREATOR_CREDIT_HTML}</div>
+        <button id="t-info-close" class="t-btn" type="button">Close</button>
+      </div>
+    </div>
+
+    <div id="t-finale-modal" class="t-landing is-hidden">
+      <div class="t-card t-info-card t-finale-card">
+        <h2 class="t-pause-title" style="color: #ffe3a8; margin-bottom: 12px;">MIRAMAR SHORE RESTORED</h2>
+        <p class="t-info-text">
+          Amazing work clearing the coast virtually. Carrying that same small habit into real life—choosing to bin our waste—costs us almost nothing, yet protects Goa’s beaches, marine life, and entire coastal ecosystem for everyone.
+        </p>
+        <div class="t-pause-row-btns" style="justify-content: center; margin-top: 20px;">
+          <button id="t-finale-explore" class="t-btn" type="button">Keep Exploring</button>
+          <button id="t-finale-reset" class="t-btn t-btn-ghost" type="button">Reset Tide</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="t-hud-left" class="t-hud-left">
+      <div id="t-cleanup-pill" class="t-pill">Shore: <strong id="t-cleanup-count">0</strong>/10</div>
+      <div id="t-glass-pill" class="t-pill is-hidden" style="margin-top: 6px; color: #9cf2da;">
+        Sea Glass: <strong id="t-glass-count">0</strong>/3
+      </div>
+    </div>
+
+    <div id="t-hud-top" class="t-hud-top">
+      <label class="t-pill t-desktop-only" title="Render quality">
+        <span class="t-pill-label">Quality</span>
+        <select id="t-quality" class="t-select" aria-label="Render quality">
+          ${qualityOptions}
+        </select>
+      </label>
+      <button id="t-info-btn" class="t-pill t-pill-btn t-info-btn t-desktop-only" type="button" title="About Tidelinee">i</button>
+      <button id="t-pause-btn" class="t-pill t-pill-btn t-desktop-only" type="button" title="Menu / Pause (Esc or M)">Menu</button>
+      <button id="t-mob-music-btn" class="t-mob-icon-btn" type="button" title="Music">&#9835;</button>
+      <button id="t-mob-menu-btn" class="t-mob-icon-btn" type="button" title="Menu">&#9776;</button>
+    </div>
+
+    <div id="t-interact-prompt" class="t-prompt"></div>
+    <div id="t-skip-toast" class="t-skip-toast"></div>
+
+    <div id="t-note-card" class="t-note-card">
+      <div class="t-note-head">
+        <span id="t-note-title" class="t-note-title"></span>
+        <button id="t-note-close" class="t-note-close" type="button" title="Dismiss (X)">&times;</button>
+      </div>
+      <p id="t-note-body" class="t-note-body"></p>
+    </div>
+
+    <div id="t-viewfinder-overlay" class="t-viewfinder">
+      <div class="t-vf-reticle"></div>
+      <div class="t-vf-hint">${mobile ? 'Drag to Pan' : 'Move Mouse to Pan • E / Esc / Move to Exit'}</div>
+    </div>
+
+    <div id="t-zen-blur" class="t-zen-blur"></div>
+    <div id="t-zen-ui" class="t-zen-ui">
+      <div id="t-zen-circle" class="t-zen-circle">
+        <span id="t-zen-phase" class="t-zen-phase">Inhale</span>
+        <span id="t-zen-sec" class="t-zen-sec">5</span>
+      </div>
+      <div class="t-zen-hint">Press B or Move to stand up</div>
+    </div>
+
+    <div id="t-mob-actions" class="t-mob-actions">
+      <button id="t-mob-primary" class="t-mob-btn is-primary is-hidden" type="button">Interact</button>
+      <div id="t-mob-swim-row" class="t-mob-swim-row is-hidden">
+        <button id="t-mob-dive" class="t-mob-btn" type="button">Dive &darr;</button>
+        <button id="t-mob-surface" class="t-mob-btn" type="button">Surface &uarr;</button>
+      </div>
+      <button id="t-mob-skip" class="t-mob-btn is-hidden" type="button">Skip Stone</button>
+    </div>
+    <button id="t-mob-exit-btn" class="t-mob-btn t-mob-exit" type="button">Stand Up</button>
+
+    <div id="t-music-player" class="t-music-player ${mobile ? 'is-collapsed' : ''}">
+      <button id="t-music-collapse" class="t-music-toggle-fab" type="button" title="Music Player">&#9835;</button>
+      <div class="t-music-body">
+        <div class="t-music-meta">
+          <div id="t-track-title" class="t-track-title">${initialTrack.title}</div>
+          <div id="t-track-artist" class="t-track-artist">${initialTrack.artist}</div>
+        </div>
+        <div class="t-music-controls">
+          <button id="t-music-play" class="t-m-btn" type="button" title="Play / Pause (K)">&#10074;&#10074;</button>
+          <button id="t-music-next" class="t-m-btn" type="button" title="Next Track (N)">&#9654;&#10074;</button>
+        </div>
+        <div class="t-music-sliders">
+          <label class="t-slider-row"><span>Music</span><input id="t-vol-music" type="range" min="0" max="1" step="0.02" value="0.45"></label>
+          <label class="t-slider-row"><span>Ocean</span><input id="t-vol-ocean" type="range" min="0" max="1" step="0.02" value="0.65"></label>
+        </div>
+      </div>
+    </div>
+
+    <div id="t-hint" class="t-hint">
+      ${mobile
+        ? 'Left pad to walk (push rim to run) • Drag right to look'
+        : 'WASD Walk &nbsp;•&nbsp; Hold Space / Shift Run &nbsp;•&nbsp; F Skip Stone &nbsp;•&nbsp; B Zen Sit'}
+    </div>
+  `;
+
+  document.body.appendChild(root);
+
+  const landing = root.querySelector('#t-landing');
+  const pauseMenu = root.querySelector('#t-pause');
+  const guideModal = root.querySelector('#t-guide-modal');
+  const infoModal = root.querySelector('#t-info-modal');
+  const finaleModal = root.querySelector('#t-finale-modal');
+  const startBtn = root.querySelector('#t-start-btn');
+  const resumeBtn = root.querySelector('#t-resume-btn');
+  const spawnBtn = root.querySelector('#t-spawn-btn');
+  const resetTideBtn = root.querySelector('#t-reset-tide-btn');
+  const guideClose = root.querySelector('#t-guide-close');
+  const infoBtn = root.querySelector('#t-info-btn');
+  const infoPauseBtn = root.querySelector('#t-info-pause-btn');
+  const infoClose = root.querySelector('#t-info-close');
+  const finaleExplore = root.querySelector('#t-finale-explore');
+  const finaleReset = root.querySelector('#t-finale-reset');
+  const qualitySel = root.querySelector('#t-quality');
+  const pauseQualitySel = root.querySelector('#t-pause-quality');
+  const pauseBtn = root.querySelector('#t-pause-btn');
+  const mobMusicBtn = root.querySelector('#t-mob-music-btn');
+  const mobMenuBtn = root.querySelector('#t-mob-menu-btn');
+  const hint = root.querySelector('#t-hint');
+  const cleanupCountEl = root.querySelector('#t-cleanup-count');
+  const glassPill = root.querySelector('#t-glass-pill');
+  const glassCountEl = root.querySelector('#t-glass-count');
+  const promptEl = root.querySelector('#t-interact-prompt');
+  const skipToast = root.querySelector('#t-skip-toast');
+  const noteCard = root.querySelector('#t-note-card');
+  const noteTitle = root.querySelector('#t-note-title');
+  const noteBody = root.querySelector('#t-note-body');
+  const noteClose = root.querySelector('#t-note-close');
+  const vfOverlay = root.querySelector('#t-viewfinder-overlay');
+  const zenBlur = root.querySelector('#t-zen-blur');
+  const zenUi = root.querySelector('#t-zen-ui');
+  const zenCircle = root.querySelector('#t-zen-circle');
+  const zenPhase = root.querySelector('#t-zen-phase');
+  const zenSec = root.querySelector('#t-zen-sec');
+
+  const mobPrimary = root.querySelector('#t-mob-primary');
+  const mobSkip = root.querySelector('#t-mob-skip');
+  const mobSwimRow = root.querySelector('#t-mob-swim-row');
+  const mobDive = root.querySelector('#t-mob-dive');
+  const mobSurface = root.querySelector('#t-mob-surface');
+  const mobExitBtn = root.querySelector('#t-mob-exit-btn');
+
+  const musicPlayer = root.querySelector('#t-music-player');
+  const musicCollapse = root.querySelector('#t-music-collapse');
+  const trackTitleEl = root.querySelector('#t-track-title');
+  const trackArtistEl = root.querySelector('#t-track-artist');
+  const musicPlayBtn = root.querySelector('#t-music-play');
+  const musicNextBtn = root.querySelector('#t-music-next');
+  const volMusic = root.querySelector('#t-vol-music');
+  const volOcean = root.querySelector('#t-vol-ocean');
+
+  qualitySel.value = defaultQuality;
+  pauseQualitySel.value = defaultQuality;
+
+  let hintTimer = null;
+  let hintDismissed = false;
+  let noteTimer = null;
+  let skipToastTimer = null;
+  let started = false;
+
+  function showLanding(paused = false) {
+    infoModal.classList.add('is-hidden');
+    guideModal.classList.add('is-hidden');
+    finaleModal.classList.add('is-hidden');
+    if (paused && started) {
+      landing.classList.add('is-hidden');
+      pauseMenu.classList.remove('is-hidden');
+    } else {
+      pauseMenu.classList.add('is-hidden');
+      landing.classList.remove('is-hidden');
+    }
+    hint.classList.remove('is-visible');
+    promptEl.classList.remove('is-visible');
+  }
+
+  function hideLanding() {
+    started = true;
+    landing.classList.add('is-hidden');
+    pauseMenu.classList.add('is-hidden');
+    guideModal.classList.add('is-hidden');
+    infoModal.classList.add('is-hidden');
+    finaleModal.classList.add('is-hidden');
+    if (!hintDismissed) {
+      hint.classList.add('is-visible');
+    }
+  }
+
+  function isMenuOpen() {
+    return !landing.classList.contains('is-hidden')
+      || !pauseMenu.classList.contains('is-hidden')
+      || !guideModal.classList.contains('is-hidden')
+      || !infoModal.classList.contains('is-hidden')
+      || !finaleModal.classList.contains('is-hidden');
+  }
+
+  function openBeachGuide() {
+    document.exitPointerLock?.();
+    guideModal.classList.remove('is-hidden');
+    promptEl.classList.remove('is-visible');
+  }
+
+  function closeBeachGuide() {
+    guideModal.classList.add('is-hidden');
+    onStart?.();
+  }
+
+  function startHintFadeTimer() {
+    if (hintDismissed || hintTimer) return;
+    hintTimer = setTimeout(() => {
+      hintDismissed = true;
+      hint.classList.remove('is-visible');
+    }, 8000);
+  }
+
+  function setPrompt(text) {
+    if (!text || mobile) {
+      promptEl.classList.remove('is-visible');
+    } else {
+      promptEl.textContent = text;
+      promptEl.classList.add('is-visible');
+    }
+  }
+
+  function setMobileContext({ primaryLabel = null, canSkip = false, isSwimming = false, exitLabel = null }) {
+    if (!mobile) return;
+    if (primaryLabel) {
+      mobPrimary.textContent = primaryLabel;
+      mobPrimary.classList.remove('is-hidden');
+    } else {
+      mobPrimary.classList.add('is-hidden');
+    }
+    mobSkip.classList.toggle('is-hidden', !canSkip);
+    mobSwimRow.classList.toggle('is-hidden', !isSwimming);
+    if (exitLabel) {
+      mobExitBtn.textContent = exitLabel;
+      mobExitBtn.classList.add('is-visible');
+    } else {
+      mobExitBtn.classList.remove('is-visible');
+    }
+  }
+
+  function showSkipToast(text) {
+    skipToast.textContent = text;
+    skipToast.classList.add('is-visible');
+    clearTimeout(skipToastTimer);
+    skipToastTimer = setTimeout(() => {
+      skipToast.classList.remove('is-visible');
+    }, 2800);
+  }
+
+  function setViewfinderActive(active) {
+    vfOverlay.classList.toggle('is-visible', active);
+    if (active) {
+      hint.classList.remove('is-visible');
+      promptEl.classList.remove('is-visible');
+    }
+  }
+
+  function dismissNote() {
+    clearTimeout(noteTimer);
+    noteCard.classList.remove('is-visible');
+  }
+
+  function showConservationNote(title, text) {
+    noteTitle.textContent = title;
+    noteBody.textContent = text;
+    noteCard.classList.add('is-visible');
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => {
+      noteCard.classList.remove('is-visible');
+    }, 16000);
+  }
+
+  function updateCleanupCount(collected, total) {
+    cleanupCountEl.textContent = String(collected);
+    if (collected >= total) {
+      dismissNote();
+      finaleModal.classList.remove('is-hidden');
+      document.exitPointerLock?.();
+    }
+  }
+
+  function updateSeaGlassCount(found) {
+    if (found > 0) {
+      glassPill.classList.remove('is-hidden');
+      glassCountEl.textContent = String(found);
+    } else {
+      glassPill.classList.add('is-hidden');
+    }
+  }
+
+  function updateZenUI(zenState) {
+    if (!zenState) {
+      zenUi.classList.remove('is-visible');
+      zenBlur.style.opacity = '0';
+      return;
+    }
+    zenUi.classList.add('is-visible');
+    hint.classList.remove('is-visible');
+    promptEl.classList.remove('is-visible');
+    zenPhase.textContent = zenState.phase;
+    zenSec.textContent = String(zenState.remaining);
+    zenCircle.style.transform = `scale(${zenState.scale.toFixed(3)})`;
+    zenBlur.style.opacity = zenState.focusBlur.toFixed(3);
+  }
+
+  function setMusicState(playing, track) {
+    musicPlayBtn.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
+    if (track) {
+      trackTitleEl.textContent = track.title;
+      trackArtistEl.textContent = track.artist;
+    }
+  }
+
+  startBtn.addEventListener('click', (e) => { e.stopPropagation(); hideLanding(); onStart?.(); });
+  resumeBtn.addEventListener('click', (e) => { e.stopPropagation(); hideLanding(); onStart?.(); });
+  spawnBtn.addEventListener('click', (e) => { e.stopPropagation(); onReturnSpawn?.(); hideLanding(); onStart?.(); });
+  resetTideBtn.addEventListener('click', (e) => { e.stopPropagation(); onResetTide?.(); updateCleanupCount(0, 10); });
+  guideClose.addEventListener('click', (e) => { e.stopPropagation(); closeBeachGuide(); });
+
+  const openInfo = (e) => {
+    e.stopPropagation();
+    document.exitPointerLock?.();
+    pauseMenu.classList.add('is-hidden');
+    infoModal.classList.remove('is-hidden');
+  };
+  infoBtn.addEventListener('click', openInfo);
+  infoPauseBtn.addEventListener('click', openInfo);
+  infoClose.addEventListener('click', (e) => {
+    e.stopPropagation();
+    infoModal.classList.add('is-hidden');
+    if (started) pauseMenu.classList.remove('is-hidden');
+    else landing.classList.remove('is-hidden');
+  });
+
+  finaleExplore.addEventListener('click', (e) => { e.stopPropagation(); finaleModal.classList.add('is-hidden'); onStart?.(); });
+  finaleReset.addEventListener('click', (e) => { e.stopPropagation(); finaleModal.classList.add('is-hidden'); onResetTide?.(); updateCleanupCount(0, 10); onStart?.(); });
+  noteClose.addEventListener('click', (e) => { e.stopPropagation(); dismissNote(); });
+
+  const handleQuality = (val) => { qualitySel.value = val; pauseQualitySel.value = val; onQualityChange?.(val); };
+  qualitySel.addEventListener('change', (e) => { e.stopPropagation(); handleQuality(qualitySel.value); });
+  pauseQualitySel.addEventListener('change', (e) => { e.stopPropagation(); handleQuality(pauseQualitySel.value); });
+
+  const togglePause = (e) => {
+    e.stopPropagation();
+    if (isMenuOpen() && started) {
+      hideLanding();
+      onStart?.();
+    } else {
+      onPauseToggle?.();
+    }
+  };
+  pauseBtn.addEventListener('click', togglePause);
+  mobMenuBtn.addEventListener('click', togglePause);
+
+  mobMusicBtn.addEventListener('click', (e) => { e.stopPropagation(); musicPlayer.classList.toggle('is-collapsed'); });
+  musicCollapse.addEventListener('click', (e) => { e.stopPropagation(); musicPlayer.classList.toggle('is-collapsed'); });
+  musicPlayBtn.addEventListener('click', (e) => { e.stopPropagation(); setMusicState(onMusicToggle?.()); });
+  musicNextBtn.addEventListener('click', (e) => { e.stopPropagation(); setMusicState(true, onMusicNext?.()); });
+  volMusic.addEventListener('input', (e) => { e.stopPropagation(); onMusicVolume?.(parseFloat(volMusic.value)); });
+  volOcean.addEventListener('input', (e) => { e.stopPropagation(); onOceanVolume?.(parseFloat(volOcean.value)); });
+
+  // Mobile thumb-cluster action listeners
+  mobPrimary.addEventListener('click', (e) => { e.stopPropagation(); onMobileInteract?.(); });
+  mobSkip.addEventListener('click', (e) => { e.stopPropagation(); onMobileSkip?.(); });
+  mobExitBtn.addEventListener('click', (e) => { e.stopPropagation(); onExitMode?.(); });
+
+  mobDive.addEventListener('touchstart', (e) => { e.stopPropagation(); onMobileSwimInput?.(true, false); }, { passive: true });
+  mobDive.addEventListener('touchend', (e) => { e.stopPropagation(); onMobileSwimInput?.(false, false); }, { passive: true });
+  mobSurface.addEventListener('touchstart', (e) => { e.stopPropagation(); onMobileSwimInput?.(false, true); }, { passive: true });
+  mobSurface.addEventListener('touchend', (e) => { e.stopPropagation(); onMobileSwimInput?.(false, false); }, { passive: true });
+
+  return {
+    showLanding,
+    hideLanding,
+    isMenuOpen,
+    isGuideOpen: () => !guideModal.classList.contains('is-hidden'),
+    openBeachGuide,
+    closeBeachGuide,
+    startHintFadeTimer,
+    setPrompt,
+    setMobileContext,
+    showSkipToast,
+    setViewfinderActive,
+    dismissNote,
+    showConservationNote,
+    updateCleanupCount,
+    updateSeaGlassCount,
+    updateZenUI,
+    setMusicState,
+    setQualityValue: (val) => {
+      qualitySel.value = val;
+      pauseQualitySel.value = val;
+    },
+  };
+}

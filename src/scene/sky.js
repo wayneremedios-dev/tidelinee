@@ -34,9 +34,10 @@ void main() {
   vec3 d = normalize(vDir);
   vec4 sky = textureLod(uCube, vec3(d.x, max(d.y, 0.0), d.z), 0.0);
   float c = dot(d, uSunDir);
-  // 0.27 deg disc with limb darkening, plus a tight glow; hidden by clouds (cube alpha)
-  float disc = smoothstep(0.999985, 0.999992, c) * (0.6 + 0.4 * smoothstep(0.999985, 1.0, c));
-  vec3 col = sky.rgb + uSunColor * (disc * 900.0 + pow(max(c, 0.0), 2200.0) * 1.5) * step(0.0, d.y) * sky.a;
+  // ~2.5x larger golden-hour coastal sun disc with soft limb darkening & warm atmospheric halo
+  float disc = smoothstep(0.999905, 0.999935, c) * (0.68 + 0.32 * smoothstep(0.999905, 1.0, c));
+  float halo = pow(max(c, 0.0), 650.0) * 1.6 + pow(max(c, 0.0), 90.0) * 0.18;
+  vec3 col = sky.rgb + uSunColor * (disc * 340.0 + halo) * step(0.0, d.y) * sky.a;
   fragColor = vec4(col, 1.0);
 }`;
 

@@ -20,6 +20,17 @@ import { Floaters } from './scene/floaters.js';
 import { FLOATER_KINDS } from './scene/floaterMeshes.js';
 import { FloaterShadow } from './scene/floaterShadow.js';
 import { WaveCaustics } from './water/Caustics.js';
+import { buildPromenade } from './tidelinee/promenadeBuilder.js';
+import { buildEnvironmentProps } from './tidelinee/environmentProps.js';
+import { createBeachInteractables } from './tidelinee/beachInteractables.js';
+import { createSandFootprints } from './tidelinee/sandFootprints.js';
+import { createCleanupSystem } from './tidelinee/cleanupSystem.js';
+import { createUnderwaterLife } from './tidelinee/underwaterLife.js';
+import { ZenMode } from './tidelinee/zenMode.js';
+import { AmbientAudio } from './tidelinee/ambientAudio.js';
+import { MIRAMAR, miramarShoreX } from './tidelinee/miramarLayout.js';
+import { PlayerController } from './tidelinee/playerController.js';
+import { createUIOverlay } from './tidelinee/uiOverlay.js';
 
 const REFLECT_LAYER = 1;
 
@@ -41,23 +52,31 @@ const args = new URLSearchParams(location.search);
 const mobile = args.has('mobile') || (!args.has('desktop') && matchMedia('(pointer: coarse)').matches);
 const quality = mobile
   ? { resolution: 0.6, msaa: 2, reflections: true, reflectionScale: 0.35, autoResolution: true }
-  : { resolution: 1, msaa: 4, reflections: true, reflectionScale: 0.5 };
+  : { resolution: 0.75, msaa: 2, reflections: true, reflectionScale: 0.45 };
 document.body.classList.toggle('mobile', mobile);
-const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 80000);
+const camera = new THREE.PerspectiveCamera(54, 1, 0.25, 80000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.maxDistance = 6000;
+controls.enabled = false;
 
 // --- world ------------------------------------------------------------------------
 const sky = new SkySystem(renderer);
-// the surf rock as a dome in the bake: the fronts wrap round it, break on its face and
-// leave a sheltered lee
-const shore = bakeShoreMap(islandHeight, 1800, 512, (x, z) => {
-  const q = ((x - heroRock.x) ** 2 + (z - heroRock.z) ** 2) / (8.5 * 8.5);
-  return q < 1 ? 4 * (1 - q) : -Infinity;
+Object.assign(sky.params, {
+  elevation: 12.5,
+  azimuth: 122, // Western Arabian Sea (+X / -Z horizon)
+  turbidity: 3.4,
+  cloudCoverage: 0.28,
+  sunIntensity: 9.5,
 });
+const shore = bakeShoreMap(islandHeight, 1800, 512);
 const tex = bakeWaterTextures(renderer);
-const ocean = new OceanSim(renderer, defaultOceanParams());
+const oceanParams = defaultOceanParams();
+oceanParams.windSpeed = 5.5;
+oceanParams.waveScale = 0.75;
+oceanParams.swellScale = 0.85;
+oceanParams.swellDirection = -15;
+const ocean = new OceanSim(renderer, oceanParams);
 const caustics = new WaveCaustics(renderer, ocean);
 const floatShadow = new FloaterShadow();
 const surface = new OceanSurface(ocean, shore, sky, floatShadow.uniforms);
@@ -71,14 +90,33 @@ const terrain = createTerrain({
   absorption: surface.uniforms.uAbsorption.value, reflectionLayer: REFLECT_LAYER,
 });
 scene.add(terrain.group);
-surface.uniforms.uRock.value.set(heroRock.x, heroRock.z, 8.5, 0);
+surface.uniforms.uRock.value.set(heroRock.x, heroRock.z, 0.01, 0);
+
+// Tidelinee Miramar Promenade & Coastal Environment
+const promenade = buildPromenade({ patchProp: terrain.patchProp, reflectionLayer: REFLECT_LAYER });
+scene.add(promenade.group);
+const envProps = buildEnvironmentProps({ patchProp: terrain.patchProp, reflectionLayer: REFLECT_LAYER });
+scene.add(envProps.group);
+const beachInteractables = createBeachInteractables({ patchProp: terrain.patchProp, reflectionLayer: REFLECT_LAYER });
+scene.add(beachInteractables.group);
+const sandFootprints = createSandFootprints({ patchProp: terrain.patchProp });
+scene.add(sandFootprints.mesh);
+const cleanup = createCleanupSystem({ patchProp: terrain.patchProp });
+scene.add(cleanup.group);
+const underwaterLife = createUnderwaterLife({ patchProp: terrain.patchProp });
+scene.add(underwaterLife.group);
+const ambientAudio = new AmbientAudio();
+const zenMode = new ZenMode(camera, envProps.loungerSpots, {
+  onCycleComplete: () => ambientAudio.playBreathChime(),
+});
 
 const sunLight = new THREE.DirectionalLight(0xffffff, Math.PI);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(4096, 4096);
-Object.assign(sunLight.shadow.camera, { left: -900, right: 900, top: 900, bottom: -900, near: 10, far: 5000 });
+sunLight.shadow.mapSize.set(2048, 2048);
+Object.assign(sunLight.shadow.camera, { left: -180, right: 180, top: 180, bottom: -180, near: 10, far: 2500 });
 sunLight.shadow.bias = -0.0004;
-sunLight.shadow.normalBias = 0.6;
+sunLight.shadow.normalBias = 0.35;
+sunLight.target.position.set(0, 0, -25);
 scene.add(sunLight, sunLight.target);
 surface.uniforms.uShadowMatrix.value = terrain.uniforms.uSunShadowMatrix.value = sunLight.shadow.matrix;
 surface.uniforms.uShadowBias.value = 0.05 / (sunLight.shadow.camera.far - sunLight.shadow.camera.near);
@@ -108,7 +146,7 @@ out vec4 outColor;
 void main() { outColor = texture(uTex, vUv); }`, { uTex: { value: null } }));
 restore.mesh.renderOrder = -1;
 if (/OculusBrowser/.test(navigator.userAgent)) waterScene.add(restore.mesh);
-const spray = new Spray(surface, shore, [...terrain.shoreRocks, { x: heroRock.x, z: heroRock.z, r: 8.5 }]);
+const spray = new Spray(surface, shore, terrain.shoreRocks);
 const snow = new MarineSnow(surface);
 waterScene.add(surface.mesh, spray.mesh, spray.splash, spray.rockSplash, snow.mesh);
 
@@ -147,7 +185,7 @@ window.addEventListener('resize', resize);
 let sunDirty = true;
 function applySun() {
   sky.update();
-  sunLight.position.copy(sky.sunDir).multiplyScalar(2000);
+  sunLight.position.copy(sky.sunDir).multiplyScalar(800).add(sunLight.target.position);
   sunLight.color.setRGB(sky.sunColor.x, sky.sunColor.y, sky.sunColor.z).multiplyScalar(1 / Math.max(sky.sunColor.x, 1e-4));
   sunLight.intensity = Math.PI * Math.max(sky.sunColor.x, 1e-4);
   renderer.shadowMap.needsUpdate = true;
@@ -230,11 +268,25 @@ const views = {
 };
 
 let fSun = null;
-// --- GUI -----------------------------------------------------------------------
-const gui = new GUI({ title: 'Gelatin Water' });
-if (mobile) gui.close();   // on phones the open panel covers most of the screen
-const ui = { view: 'Lagoon', benchmark: () => benchButton.click(), exposure: 1 };
-gui.add(ui, 'view', Object.keys(views)).name('camera').onChange((v) => views[v]());
+// --- GUI (hidden by default; press H to toggle) ---------------------------------
+const gui = new GUI({ title: 'Tidelinee Debug' });
+gui.hide();
+if (mobile) gui.close();
+const ui = { view: 'Golden hour', benchmark: () => benchButton.click(), exposure: 1, debugCamera: false };
+gui.add(ui, 'debugCamera').name('debug orbit cam').onChange((v) => {
+  player.setEnabled(!v);
+  controls.enabled = v;
+  if (v) controls.target.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(25));
+});
+gui.add(ui, 'view', Object.keys(views)).name('camera').onChange((v) => {
+  if (!ui.debugCamera) {
+    ui.debugCamera = true;
+    player.setEnabled(false);
+    controls.enabled = true;
+    gui.controllersRecursive().forEach((c) => c.updateDisplay());
+  }
+  views[v]();
+});
 gui.add(ui, 'benchmark').name('benchmark (uncapped)');
 
 fSun = gui.addFolder('Sun & sky');
@@ -386,6 +438,82 @@ function renderFrame(dt) {
     su.uImpactSize.value[i] = e?.size ?? 1;
   }
 
+  envProps.update(elapsed, player.pos, dt);
+  beachInteractables.update(dt, player.pos, player.moveVel, elapsed, camWater);
+  sandFootprints.update(player.pos, player.moveVel, elapsed);
+
+  if (viewfinderActive) {
+    const vf = MIRAMAR.viewfinder;
+    camera.position.lerp(new THREE.Vector3(vf.x + 0.12, vf.y + 1.48, vf.z), Math.min(1, dt * 8));
+    camera.quaternion.setFromEuler(new THREE.Euler(vfPitch, vfYaw, 0, 'YXZ'));
+    if (Math.abs(camera.fov - 15) > 0.05) {
+      camera.fov += (15 - camera.fov) * Math.min(1, dt * 7);
+      camera.updateProjectionMatrix();
+    }
+  } else {
+    if (!zenMode.active && Math.abs(camera.fov - player.baseFov) > 0.05 && player.sprintBlend < 0.01) {
+      camera.fov += (player.baseFov - camera.fov) * Math.min(1, dt * 7);
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  const hoveredLitter = (!zenMode.active && !viewfinderActive && !ui.debugCamera) ? cleanup.update(camera, camWater, elapsed, dt) : null;
+  const glassState = (!zenMode.active && !viewfinderActive && !ui.debugCamera && !hoveredLitter)
+    ? underwaterLife.update(camera, elapsed)
+    : { hoveredGlass: null, nearestDist: Infinity };
+  const hoveredGlass = glassState.hoveredGlass;
+
+  // Gentle spatial proximity ping every ~2.5s when swimming within 20m of uncollected sea glass
+  if (player.isSwimming && glassState.nearestDist <= 20 && elapsed - lastGlassPing > 2.5) {
+    lastGlassPing = elapsed;
+    ambientAudio.playSeaGlassPing(1 - glassState.nearestDist / 20);
+  }
+
+  const nearSignboard = (!zenMode.active && !viewfinderActive && !ui.debugCamera && !hoveredLitter && !hoveredGlass)
+    && Math.hypot(player.pos.x - MIRAMAR.signboard.x, player.pos.z - MIRAMAR.signboard.z) < 4.5;
+  const nearViewfinder = (!zenMode.active && !viewfinderActive && !ui.debugCamera && !hoveredLitter && !hoveredGlass && !nearSignboard)
+    && Math.hypot(player.pos.x - MIRAMAR.viewfinder.x, player.pos.z - MIRAMAR.viewfinder.z) < 2.4;
+  const nearPebbles = (!zenMode.active && !viewfinderActive && !ui.debugCamera && !hoveredLitter && !hoveredGlass && !nearSignboard && !nearViewfinder)
+    && beachInteractables.isLookingAtPebbles(camera);
+  const nearbySeat = (!zenMode.active && !viewfinderActive && !ui.debugCamera && !hoveredLitter && !hoveredGlass && !nearSignboard && !nearViewfinder && !nearPebbles)
+    ? zenMode.findNearbySeat(player.pos) : null;
+
+  let primaryMob = null;
+  if (zenMode.active) {
+    uiOverlay?.updateZenUI(zenMode.update(dt));
+    uiOverlay?.setMobileContext({ exitLabel: 'Stand Up' });
+  } else {
+    uiOverlay?.updateZenUI(null);
+    if (viewfinderActive) {
+      uiOverlay?.setPrompt(null);
+      uiOverlay?.setMobileContext({ exitLabel: 'Exit Viewfinder' });
+    } else if (hoveredLitter) {
+      uiOverlay?.setPrompt('Press E or Click to collect');
+      primaryMob = 'Collect';
+    } else if (hoveredGlass) {
+      uiOverlay?.setPrompt('Press E or Click to collect sea glass');
+      primaryMob = 'Collect Sea Glass';
+    } else if (nearSignboard) {
+      uiOverlay?.setPrompt('Press E or Click to read beach guide');
+      primaryMob = 'Read Sign';
+    } else if (nearViewfinder) {
+      uiOverlay?.setPrompt('Press E or Click to look through viewfinder');
+      primaryMob = 'Viewfinder';
+    } else if (nearPebbles) {
+      uiOverlay?.setPrompt('Press F or Click to skip a stone');
+      primaryMob = 'Skip Stone';
+    } else if (nearbySeat) {
+      uiOverlay?.setPrompt('Press E or Click to sit & breathe');
+      primaryMob = 'Sit & Breathe';
+    } else {
+      uiOverlay?.setPrompt(null);
+    }
+    if (!viewfinderActive) {
+      const canSkip = !player.isSwimming && !uiOverlay?.isMenuOpen() && player.pos.z < 44;
+      uiOverlay?.setMobileContext({ primaryLabel: primaryMob, canSkip, isSwimming: player.isSwimming, exitLabel: null });
+    }
+  }
+  const distToShore = Math.abs(player.pos.x - miramarShoreX(player.pos.z));
   ocean.update(dt, timer);
   timer.begin('caustics');
   caustics.update(sky.sunDir);
@@ -396,14 +524,17 @@ function renderFrame(dt) {
   query.submit(pts, floaters.count, floaters.layout, elapsed);
 
   const camY = camera.position.y;
-  const submerged = camY < camWater - 0.3, nearSurface = camY < camWater + 1.2;
+  const submerged = camY < camWater - 0.08, nearSurface = camY < camWater + 1.2;
+  // Optimization: skip UnderwaterPass & MarineSnow when camera is well above the water surface
+  const runUnderwater = nearSurface && (camY <= 0.6 || camY < camWater + 0.5);
   su.uCamSide.value = camY > camWater + 0.5 ? -1 : camY < camWater - 0.5 ? 1 : 0;
-  snow.update(camera, hdrRT.height, nearSurface);
+  snow.update(camera, hdrRT.height, runUnderwater);
   uwComp += ((submerged ? look.underwater : 1) - uwComp) * Math.min(1, dt * 3);
   post.params.exposure = ui.exposure * uwComp;
-  // water on the lens for a few seconds after surfacing
-  post.params.droplets = wasSubmerged && !submerged ? 1 : submerged ? 0 : Math.max(0, post.params.droplets - dt / 5);
+  // Trigger Ultra-Water's built-in lens water droplets upon emerging, decaying over ~4s
+  post.params.droplets = wasSubmerged && !submerged ? 1 : submerged ? 0 : Math.max(0, post.params.droplets - dt / 4);
   wasSubmerged = submerged;
+  ambientAudio.update(distToShore, submerged);
 
   timer.begin('reflection');
   if (quality.reflections && !submerged) {
@@ -419,12 +550,12 @@ function renderFrame(dt) {
 
   timer.begin('water');
   su.uShadowMap.value = sunLight.shadow.map.depthTexture;
-  hdrRT.resolveDepthBuffer = nearSurface;   // only the underwater pass needs depth with water
+  hdrRT.resolveDepthBuffer = runUnderwater;   // only the underwater pass needs depth with water
   renderer.render(waterScene, camera);
   hdrRT.resolveDepthBuffer = true;
 
   let frame = hdrRT.texture;
-  if (nearSurface) {
+  if (runUnderwater) {
     timer.begin('underwater');
     frame = underwater.render(renderer, hdrRT, camY < camWater - 0.8);
   }
@@ -565,8 +696,12 @@ function setResolution(r) {
 function tick(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
-  controls.update();
-  clampCamera();
+  if (ui.debugCamera) {
+    controls.update();
+    clampCamera();
+  } else if (!zenMode.active && !viewfinderActive) {
+    player.update(dt, camWater);
+  }
   renderFrame(dt);
   frames++;
   if (now - lastHud > 500) updateHud(now);
@@ -602,8 +737,236 @@ function spin() {
   chan.port2.postMessage(0);
 }
 
+// --- Tidelinee Player & Minimal UI ----------------------------------------------
+let debugVisible = false;
+const perfEl = document.getElementById('perf');
+function setDebugVisible(v) {
+  debugVisible = v;
+  perfEl?.classList.toggle('is-visible', v);
+  if (v) gui.show();
+  else gui.hide();
+}
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyH' && !e.repeat) {
+    setDebugVisible(!debugVisible);
+  }
+});
+
+function applyQualityPreset(name) {
+  if (name === 'Auto') {
+    Object.assign(quality, { resolution: 0.6, msaa: 2, reflections: true, reflectionScale: 0.35, autoResolution: true });
+  } else if (name === 'Smooth') {
+    Object.assign(quality, { resolution: 0.65, msaa: 2, reflections: true, reflectionScale: 0.35, autoResolution: false });
+  } else if (name === 'Balanced') {
+    Object.assign(quality, { resolution: 0.75, msaa: 2, reflections: true, reflectionScale: 0.45, autoResolution: false });
+  } else if (name === 'High') {
+    Object.assign(quality, { resolution: 1.0, msaa: 4, reflections: true, reflectionScale: 0.5, autoResolution: false });
+  }
+  auto.top = quality.resolution;
+  auto.cap30 = false;
+  resController.updateDisplay();
+  gui.controllersRecursive().forEach((c) => c.updateDisplay());
+  resize();
+}
+
+let lastGlassPing = -10;
+let viewfinderActive = false;
+let vfYaw = MIRAMAR.viewfinder.yaw;
+let vfPitch = 0.02;
+
+function exitViewfinder() {
+  if (!viewfinderActive) return;
+  viewfinderActive = false;
+  uiOverlay?.setViewfinderActive(false);
+  player.setEnabled(true);
+}
+
+document.addEventListener('mousemove', (e) => {
+  if (!viewfinderActive || document.pointerLockElement !== renderer.domElement) return;
+  vfYaw = THREE.MathUtils.clamp(vfYaw - e.movementX * 0.00075, -Math.PI * 0.92, -Math.PI * 0.08);
+  vfPitch = THREE.MathUtils.clamp(vfPitch - e.movementY * 0.00075, -0.25, 0.35);
+});
+
+let uiOverlay = null;
+const player = new PlayerController(camera, renderer.domElement, {
+  mobile,
+  onStep: (surface) => ambientAudio.playFootstep(surface),
+  onFirstWalk: () => uiOverlay?.startHintFadeTimer(),
+  onPauseRequest: () => {
+    if (viewfinderActive) exitViewfinder();
+    if (zenMode.active) zenMode.exit(player);
+    player.release();
+    player.setMobileHudVisible(false);
+    uiOverlay?.showLanding(true);
+  },
+  onLockChange: (locked) => {
+    if (!ui.debugCamera && !mobile && !zenMode.active && !uiOverlay?.isGuideOpen()) {
+      if (viewfinderActive && !locked) {
+        exitViewfinder();
+      }
+      if (locked) uiOverlay?.hideLanding();
+      else uiOverlay?.showLanding(true);
+    }
+  },
+});
+
+function triggerStoneSkip() {
+  if (zenMode.active || viewfinderActive || uiOverlay.isMenuOpen() || player.isSwimming) return;
+  beachInteractables.skipStone(
+    camera,
+    (skipNum) => ambientAudio.playSplash(skipNum),
+    (totalSkips) => uiOverlay?.showSkipToast(`${totalSkips} skip${totalSkips > 1 ? 's' : ''} across the tide`),
+  );
+}
+
+function handleInteract() {
+  if (uiOverlay.isGuideOpen()) {
+    uiOverlay.closeBeachGuide();
+    return true;
+  }
+  if (zenMode.active || ui.debugCamera || uiOverlay.isMenuOpen()) return false;
+  if (viewfinderActive) {
+    exitViewfinder();
+    return true;
+  }
+  const res = cleanup.collectHovered();
+  if (res) {
+    uiOverlay.updateCleanupCount(res.collected, res.total);
+    if (res.completed) {
+      ambientAudio.playFinaleChord();
+      sky.params.turbidity = 3.8;
+      sunDirty = true;
+    } else {
+      ambientAudio.playChime();
+      uiOverlay.showConservationNote(res.note.title, res.note.text);
+    }
+    return true;
+  }
+  const glassRes = underwaterLife.collectHoveredGlass();
+  if (glassRes) {
+    ambientAudio.playSeaGlassSparkle();
+    uiOverlay.updateSeaGlassCount(glassRes.found);
+    return true;
+  }
+  const nearSign = Math.hypot(player.pos.x - MIRAMAR.signboard.x, player.pos.z - MIRAMAR.signboard.z) < 4.5;
+  if (nearSign) {
+    uiOverlay.openBeachGuide();
+    return true;
+  }
+  const nearVf = Math.hypot(player.pos.x - MIRAMAR.viewfinder.x, player.pos.z - MIRAMAR.viewfinder.z) < 2.4;
+  if (nearVf) {
+    viewfinderActive = true;
+    vfYaw = MIRAMAR.viewfinder.yaw;
+    vfPitch = 0.02;
+    player.setEnabled(false);
+    uiOverlay?.setViewfinderActive(true);
+    if (!mobile && document.pointerLockElement !== renderer.domElement) {
+      renderer.domElement.requestPointerLock?.();
+    }
+    return true;
+  }
+  if (beachInteractables.isLookingAtPebbles(camera)) {
+    triggerStoneSkip();
+    return true;
+  }
+  const seat = zenMode.findNearbySeat(player.pos);
+  if (seat) {
+    zenMode.enter(player, seat);
+    return true;
+  }
+  return false;
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.repeat || ui.debugCamera) return;
+  if (e.code === 'KeyE') {
+    handleInteract();
+  } else if (e.code === 'Escape' && uiOverlay?.isGuideOpen()) {
+    uiOverlay.closeBeachGuide();
+  } else if (e.code === 'KeyF') {
+    triggerStoneSkip();
+  } else if (e.code === 'KeyX') {
+    uiOverlay?.dismissNote();
+  } else if (e.code === 'KeyR' && !zenMode.active && !viewfinderActive) {
+    player.resetToSpawn();
+  } else if (e.code === 'KeyK') {
+    const playing = ambientAudio.toggleMusic();
+    uiOverlay?.setMusicState(playing);
+  } else if (e.code === 'KeyN') {
+    const track = ambientAudio.nextTrack();
+    uiOverlay?.setMusicState(true, track);
+  } else if (e.code === 'KeyB' && !viewfinderActive) {
+    if (zenMode.active) {
+      zenMode.exit(player);
+      player.engage();
+    } else if (!uiOverlay.isMenuOpen()) {
+      zenMode.enter(player, zenMode.findNearbySeat(player.pos));
+    }
+  } else if ((zenMode.active || viewfinderActive) && (e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD' || e.code === 'ArrowUp')) {
+    if (viewfinderActive) exitViewfinder();
+    if (zenMode.active) {
+      zenMode.exit(player);
+      player.engage();
+    }
+  }
+});
+
+uiOverlay = createUIOverlay({
+  mobile,
+  defaultQuality: mobile ? 'Auto' : 'Balanced',
+  initialTrack: ambientAudio.getCurrentTrack(),
+  onStart: () => {
+    ambientAudio.unlock();
+    if (ui.debugCamera) {
+      ui.debugCamera = false;
+      controls.enabled = false;
+      player.setEnabled(true);
+    }
+    player.engage();
+  },
+  onQualityChange: (preset) => applyQualityPreset(preset),
+  onReturnSpawn: () => {
+    if (zenMode.active) zenMode.exit(player);
+    player.resetToSpawn();
+  },
+  onResetTide: () => {
+    cleanup.reset();
+    underwaterLife.reset();
+    uiOverlay.updateSeaGlassCount(0);
+    sky.params.turbidity = 3.4;
+    sunDirty = true;
+  },
+  onMusicToggle: () => ambientAudio.toggleMusic(),
+  onMusicNext: () => ambientAudio.nextTrack(),
+  onMusicVolume: (v) => ambientAudio.setMusicVolume(v),
+  onOceanVolume: (v) => ambientAudio.setOceanVolume(v),
+  onMobileInteract: () => handleInteract(),
+  onMobileSkip: () => triggerStoneSkip(),
+  onMobileSwimInput: (dive, surface) => player.setTouchSwim(dive, surface),
+  onExitMode: () => {
+    if (viewfinderActive) exitViewfinder();
+    if (zenMode.active) {
+      zenMode.exit(player);
+      player.engage();
+    }
+  },
+  onPauseToggle: () => {
+    if (zenMode.active) zenMode.exit(player);
+    player.release();
+    player.setMobileHudVisible(false);
+    uiOverlay.showLanding(true);
+  },
+});
+
+renderer.domElement.addEventListener('click', () => {
+  ambientAudio.unlock();
+  if (!ui.debugCamera && !mobile && !debugVisible && !uiOverlay.isMenuOpen()) {
+    if (handleInteract()) return;
+    if (!player.locked && !zenMode.active) player.engage();
+  }
+});
+
 resize();
 applySun();
-views[ui.view]();
-controls.update();
+player.syncCamera();
 requestAnimationFrame(loop);
