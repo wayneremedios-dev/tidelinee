@@ -19,6 +19,9 @@ const WIND_CHIME_SVG = `
   <polygon points="42,28 47,37 42,45 37,37" fill="#52E09B"/>
 </svg>`;
 
+const ENABLE_SUPPORT_LINK = false;
+const SUPPORT_URL = 'https://your-payment-link-here'; // Replace when payment gateway is ready
+
 const CREATOR_CREDIT_HTML = `Made by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a>`;
 
 export function createUIOverlay({
@@ -143,15 +146,38 @@ export function createUIOverlay({
 
     <div id="t-info-modal" class="t-landing t-modal-top is-hidden">
       <div class="t-card t-info-card">
-        <h2 class="t-pause-title" style="margin-bottom: 12px;">ABOUT TIDELINEE</h2>
+        <div style="text-align: center;">
+          <h2 class="t-pause-title" style="margin-bottom: 14px;">ABOUT TIDELINEE</h2>
+        </div>
         <p class="t-info-text">
           Tidelinee is a peaceful 3D recreation inspired by Goa’s Miramar Beach Promenade at golden hour—designed as a quiet space to slow down, breathe with the Arabian Sea, and explore beneath the waves.
         </p>
         <p class="t-info-text">
           Keeping our real beaches clean is a tiny everyday inconvenience—carrying a bottle or wrapper to the nearest bin—yet it creates massive, lasting positive outcomes for Goa’s coastal communities, nesting Olive Ridley turtles, and the entire marine ecosystem.
         </p>
-        <div class="t-credit">${CREATOR_CREDIT_HTML}</div>
-        <button id="t-info-close" class="t-btn" type="button">Close</button>
+
+        <h3 class="t-info-heading">About the Project</h3>
+        <p class="t-info-text">
+          Built by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a> as a solo developer passion project. Inspired by modern interactive worlds in games, I wanted to explore what’s possible in a browser using open-source software and today’s development landscape, learning new things while making something calm, interactive, fun, and educational. Hope you enjoy your time by the tide.
+        </p>
+
+        <h3 class="t-info-heading">Built With &amp; Credits</h3>
+        <p class="t-info-text" style="font-size: 0.82rem; margin-bottom: 8px;">
+          <strong>Ocean &amp; Rendering Core:</strong> Built on <strong>Three.js / WebGL2</strong>, adapting the open-source <a href="https://github.com/Humpalumps/Ultra-Water" target="_blank" rel="noopener noreferrer">Ultra-Water</a> ocean simulation by Humpalumps (MIT License).
+        </p>
+        <p class="t-info-text" style="font-size: 0.82rem;">
+          <strong>World &amp; Audio:</strong> Procedurally generated 3D coastal geometry, instanced foliage &amp; marine life, procedural PBR textures, and real-time Web Audio API soundscapes—built with AI-assisted engineering and hosted on Cloudflare Pages.
+        </p>
+
+        ${ENABLE_SUPPORT_LINK ? `
+        <div style="text-align: center; margin: 14px 0 6px;">
+          <a class="t-btn" style="display: inline-block; text-decoration: none; padding: 9px 22px; font-size: 0.8rem;" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">Support Tidelinee</a>
+        </div>` : ''}
+
+        <div class="t-credit" style="text-align: center;">${CREATOR_CREDIT_HTML}</div>
+        <div style="text-align: center;">
+          <button id="t-info-close" class="t-btn" type="button">Close</button>
+        </div>
       </div>
     </div>
 
