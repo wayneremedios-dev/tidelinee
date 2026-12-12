@@ -166,7 +166,7 @@ export function createUIOverlay({
           <strong>Ocean &amp; Rendering Core:</strong> Built on <strong>Three.js / WebGL2</strong>, adapting the open-source <a href="https://github.com/Humpalumps/Ultra-Water" target="_blank" rel="noopener noreferrer">Ultra-Water</a> ocean simulation by Humpalumps (MIT License).
         </p>
         <p class="t-info-text" style="font-size: 0.82rem;">
-          <strong>World &amp; Audio:</strong> Procedurally generated 3D coastal geometry, instanced foliage &amp; marine life, procedural PBR textures, and real-time Web Audio API soundscapes—built with AI-assisted engineering and hosted on Cloudflare Pages.
+          <strong>World &amp; Audio:</strong> Procedurally generated 3D coastal geometry, instanced foliage &amp; marine life, procedural PBR textures, and real-time Web Audio API soundscapes and hosted on Cloudflare Pages.
         </p>
 
         ${ENABLE_SUPPORT_LINK ? `
