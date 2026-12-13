@@ -917,6 +917,202 @@ function makeBeachUmbrella(patchProp, stripeHex = 0xc95b3c) {
 
 // --- Main Environment Builder -------------------------------------------------
 
+function makeDistantHorizonVessel(patchProp, { kind = 'barge', scale = 1.0 } = {}) {
+  const vessel = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({
+    color: kind === 'barge' ? 0x222931 : 0x253646,
+    roughness: 0.85,
+    metalness: 0.15,
+  });
+  patchProp(hullMat);
+  const bootMat = new THREE.MeshStandardMaterial({
+    color: 0x763128,
+    roughness: 0.88,
+  });
+  patchProp(bootMat);
+  const deckMat = new THREE.MeshStandardMaterial({
+    color: 0x3b4148,
+    roughness: 0.9,
+  });
+  patchProp(deckMat);
+  const cargoMat = new THREE.MeshStandardMaterial({
+    color: 0x4f453c,
+    roughness: 0.95,
+  });
+  patchProp(cargoMat);
+  const bridgeMat = new THREE.MeshStandardMaterial({
+    color: 0xe3ddd1,
+    roughness: 0.72,
+  });
+  patchProp(bridgeMat);
+  const winMat = new THREE.MeshStandardMaterial({
+    color: 0x18222b,
+    roughness: 0.35,
+    metalness: 0.2,
+  });
+  patchProp(winMat);
+  const wakeMat = new THREE.MeshBasicMaterial({
+    color: 0xeaf2f6,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+  });
+  patchProp(wakeMat);
+
+  const len = kind === 'barge' ? 48 : 42;
+  const beam = kind === 'barge' ? 9.5 : 8.2;
+  const hullH = kind === 'barge' ? 3.4 : 3.8;
+
+  // Main hull + tapered bow
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(beam, hullH, len * 0.78), hullMat);
+  hull.position.set(0, hullH * 0.35, -len * 0.06);
+  vessel.add(hull);
+
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(beam * 0.52, len * 0.26, 4), hullMat);
+  bow.rotation.x = Math.PI * 0.5;
+  bow.rotation.y = Math.PI * 0.25;
+  bow.scale.set(1.0, 1.0, hullH / (beam * 0.74));
+  bow.position.set(0, hullH * 0.38, len * 0.43);
+  vessel.add(bow);
+
+  // Rust-red waterline band
+  const boot = new THREE.Mesh(new THREE.BoxGeometry(beam + 0.16, 1.1, len * 0.79), bootMat);
+  boot.position.set(0, 0.35, -len * 0.06);
+  vessel.add(boot);
+
+  if (kind === 'barge') {
+    // Low cargo hold & ore mound
+    const coaming = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.76, 1.2, len * 0.52), deckMat);
+    coaming.position.set(0, hullH * 0.85, len * 0.04);
+    vessel.add(coaming);
+
+    const cargo = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.68, 1.4, len * 0.46), cargoMat);
+    cargo.position.set(0, hullH * 0.98, len * 0.04);
+    vessel.add(cargo);
+
+    // Rear multi-tier bridge
+    const bridge1 = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.78, 3.2, 7.5), bridgeMat);
+    bridge1.position.set(0, hullH * 0.85 + 1.5, -len * 0.34);
+    vessel.add(bridge1);
+
+    const bridge2 = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.64, 2.2, 5.2), bridgeMat);
+    bridge2.position.set(0, hullH * 0.85 + 4.1, -len * 0.34);
+    vessel.add(bridge2);
+
+    const winStrip = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.66, 0.75, 4.6), winMat);
+    winStrip.position.set(0, hullH * 0.85 + 4.3, -len * 0.33);
+    vessel.add(winStrip);
+
+    const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 3.2, 8), bootMat);
+    funnel.position.set(0, hullH * 0.85 + 5.8, -len * 0.38);
+    vessel.add(funnel);
+  } else {
+    // Offshore ship / large trawler superstructure
+    const super1 = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.72, 3.0, 9.5), bridgeMat);
+    super1.position.set(0, hullH * 0.85 + 1.4, -len * 0.14);
+    vessel.add(super1);
+
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.6, 2.1, 5.4), bridgeMat);
+    bridge.position.set(0, hullH * 0.85 + 3.8, -len * 0.12);
+    vessel.add(bridge);
+
+    const winStrip = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.62, 0.7, 5.0), winMat);
+    winStrip.position.set(0, hullH * 0.85 + 4.0, -len * 0.11);
+    vessel.add(winStrip);
+
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 7.5, 6), bridgeMat);
+    mast.position.set(0, hullH * 0.85 + 6.5, -len * 0.15);
+    vessel.add(mast);
+
+    const crane = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 11.0), deckMat);
+    crane.position.set(0, hullH * 0.85 + 3.2, len * 0.15);
+    crane.rotation.x = -0.25;
+    vessel.add(crane);
+  }
+
+  // Faint trailing wake
+  const wake = new THREE.Mesh(new THREE.PlaneGeometry(beam * 0.72, len * 1.1), wakeMat);
+  wake.rotation.x = -Math.PI * 0.5;
+  wake.position.set(0, 0.08, -len * 0.98);
+  vessel.add(wake);
+
+  vessel.scale.setScalar(scale);
+  vessel.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = false;
+      o.receiveShadow = false;
+    }
+  });
+  return vessel;
+}
+
+function makeDolphinMesh(patchProp) {
+  const dolphin = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0x35414c,
+    roughness: 0.35,
+    metalness: 0.08,
+  });
+  patchProp(bodyMat);
+  const bellyMat = new THREE.MeshStandardMaterial({
+    color: 0x8f9da8,
+    roughness: 0.42,
+    metalness: 0.05,
+  });
+  patchProp(bellyMat);
+
+  // Sleek fusiform body oriented along +Z forward
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), bodyMat);
+  body.scale.set(0.78, 0.92, 3.6);
+  dolphin.add(body);
+
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 8), bellyMat);
+  belly.scale.set(0.72, 0.65, 3.1);
+  belly.position.set(0, -0.09, 0.08);
+  dolphin.add(belly);
+
+  // Tapered snout / rostrum
+  const snout = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.55, 8), bodyMat);
+  snout.rotation.x = Math.PI * 0.5;
+  snout.position.set(0, -0.04, 1.28);
+  dolphin.add(snout);
+
+  // Curved dorsal fin
+  const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.44, 6), bodyMat);
+  dorsal.scale.set(0.35, 1.0, 1.45);
+  dorsal.rotation.x = -0.38;
+  dorsal.position.set(0, 0.34, -0.08);
+  dolphin.add(dorsal);
+
+  // Side pectoral flippers
+  for (const side of [-1, 1]) {
+    const flipper = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.46, 5), bodyMat);
+    flipper.scale.set(0.3, 1.0, 0.85);
+    flipper.rotation.z = side * 1.05;
+    flipper.rotation.x = -0.35;
+    flipper.position.set(side * 0.28, -0.14, 0.34);
+    dolphin.add(flipper);
+  }
+
+  // Horizontal tail flukes
+  const tailShaft = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.65, 8), bodyMat);
+  tailShaft.rotation.x = -Math.PI * 0.5;
+  tailShaft.position.set(0, -0.02, -1.25);
+  dolphin.add(tailShaft);
+
+  const fluke = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.04, 0.26), bodyMat);
+  fluke.position.set(0, -0.02, -1.52);
+  dolphin.add(fluke);
+
+  dolphin.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = false;
+      o.receiveShadow = false;
+    }
+  });
+  return dolphin;
+}
+
 export function buildEnvironmentProps({ patchProp, reflectionLayer = 1 }) {
   const group = new THREE.Group();
   const rand = makeRand(909);
@@ -1262,6 +1458,84 @@ export function buildEnvironmentProps({ patchProp, reflectionLayer = 1 }) {
     return { mesh, cfg };
   });
 
+  // --- 8. Distant Horizon Ships & Goan Coastal Barge (Strictly Beyond Swim Boundary) ---
+  const distantVessels = [
+    {
+      mesh: makeDistantHorizonVessel(patchProp, { kind: 'barge', scale: 1.05 }),
+      baseX: 620,
+      baseZ: 210,
+      speed: 1.2,
+      span: 140,
+      phase: 0.4,
+      dir: -1,
+    },
+    {
+      mesh: makeDistantHorizonVessel(patchProp, { kind: 'ship', scale: 1.1 }),
+      baseX: 740,
+      baseZ: -250,
+      speed: 1.35,
+      span: 165,
+      phase: 2.1,
+      dir: 1,
+    },
+  ];
+  for (const dv of distantVessels) {
+    dv.mesh.position.set(dv.baseX, -0.15, dv.baseZ);
+    dv.mesh.rotation.y = dv.dir > 0 ? 0.06 : Math.PI - 0.06;
+    dv.mesh.traverse((o) => { if (o.isMesh) o.layers.enable(reflectionLayer); });
+    group.add(dv.mesh);
+  }
+
+  // --- 9. Pod of Jumping Dolphins in the Golden Sun Direction (~195m-220m Offshore) ---
+  const splashMat = new THREE.MeshBasicMaterial({
+    color: 0xf4f8fa,
+    transparent: true,
+    opacity: 0.0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  patchProp(splashMat);
+  const splashGeo = new THREE.RingGeometry(0.45, 1.0, 24);
+  const splashPool = Array.from({ length: 8 }, () => {
+    const ringMat = splashMat.clone();
+    patchProp(ringMat);
+    const ring = new THREE.Mesh(splashGeo, ringMat);
+    ring.rotation.x = -Math.PI * 0.5;
+    ring.visible = false;
+    group.add(ring);
+    return { mesh: ring, age: 99, active: false };
+  });
+  let nextSplashIdx = 0;
+  function spawnDolphinSplash(x, z) {
+    const s = splashPool[nextSplashIdx];
+    nextSplashIdx = (nextSplashIdx + 1) % splashPool.length;
+    s.mesh.position.set(x, 0.06, z);
+    s.mesh.scale.setScalar(0.6);
+    s.mesh.material.opacity = 0.65;
+    s.mesh.visible = true;
+    s.age = 0;
+    s.active = true;
+  }
+
+  const dolphinPod = [
+    { offsetAngle: 0.0, radial: 0.0, period: 6.4, timer: 1.2, maxH: 2.45, scale: 1.05 },
+    { offsetAngle: 0.16, radial: 6.5, period: 7.2, timer: 3.8, maxH: 2.65, scale: 1.12 },
+    { offsetAngle: -0.14, radial: -5.5, period: 7.9, timer: 5.5, maxH: 2.25, scale: 0.94 },
+    { offsetAngle: 0.28, radial: 3.0, period: 8.6, timer: 0.3, maxH: 2.50, scale: 1.0 },
+  ].map((cfg) => {
+    const mesh = makeDolphinMesh(patchProp);
+    mesh.scale.setScalar(cfg.scale);
+    group.add(mesh);
+    return {
+      mesh,
+      cfg,
+      breaching: false,
+      breachT: 0,
+      exitSplashed: false,
+      entrySplashed: false,
+    };
+  });
+
   [trunks, crowns, aguada, reisMagos].forEach((o) => o.layers.enable(reflectionLayer));
   boats.forEach(({ mesh }) => mesh.traverse((o) => { if (o.isMesh) o.layers.enable(reflectionLayer); }));
 
@@ -1272,6 +1546,80 @@ export function buildEnvironmentProps({ patchProp, reflectionLayer = 1 }) {
       mesh.position.y = -0.05 + Math.sin(t * 0.9) * 0.085;
       mesh.rotation.z = Math.sin(t * 1.1) * 0.03;
       mesh.rotation.x = Math.cos(t * 0.75) * 0.02;
+    }
+
+    // Distant horizon vessels drifting slowly with subtle wave pitch/roll
+    for (const dv of distantVessels) {
+      const omega = dv.speed / dv.span;
+      const zOff = Math.sin(elapsed * omega + dv.phase) * dv.span;
+      const zVel = Math.cos(elapsed * omega + dv.phase);
+      dv.mesh.position.z = dv.baseZ + zOff;
+      dv.mesh.position.y = -0.15 + Math.sin(elapsed * 0.55 + dv.phase) * 0.08;
+      dv.mesh.rotation.y = zVel >= 0 ? 0.06 : Math.PI - 0.06;
+      dv.mesh.rotation.z = Math.sin(elapsed * 0.6 + dv.phase) * 0.018;
+      dv.mesh.rotation.x = Math.cos(elapsed * 0.45 + dv.phase) * 0.012;
+    }
+
+    // Pod of jumping dolphins in the golden sun-glint direction
+    const podCx = 192;
+    const podCz = -108;
+    const podR = 22;
+    const podAngularSpeed = 0.05;
+    const breachDur = 1.35;
+    for (const d of dolphinPod) {
+      const a = elapsed * podAngularSpeed + d.cfg.offsetAngle;
+      const r = podR + d.cfg.radial;
+      const dx = podCx + Math.cos(a) * r;
+      const dz = podCz + Math.sin(a) * r;
+      // Tangent heading along circular patrol
+      const heading = -a + Math.PI;
+      d.mesh.position.x = dx;
+      d.mesh.position.z = dz;
+      d.mesh.rotation.y = heading;
+
+      if (!d.breaching) {
+        d.cfg.timer += dt;
+        d.mesh.position.y = -0.75 + Math.sin(elapsed * 2.2 + d.cfg.offsetAngle * 5) * 0.12;
+        d.mesh.rotation.x = 0;
+        if (d.cfg.timer >= d.cfg.period) {
+          d.cfg.timer = 0;
+          d.breaching = true;
+          d.breachT = 0;
+          d.exitSplashed = false;
+          d.entrySplashed = false;
+        }
+      } else {
+        d.breachT += dt;
+        const u = Math.min(1, d.breachT / breachDur);
+        const yArc = 4 * d.cfg.maxH * u * (1 - u) - 0.45;
+        d.mesh.position.y = yArc;
+        // Nose-up on exit (-X rotation in local +Z forward), level at peak, nose-down on dive
+        d.mesh.rotation.x = -(1 - 2 * u) * 0.78;
+        if (!d.exitSplashed && u >= 0.06) {
+          d.exitSplashed = true;
+          spawnDolphinSplash(dx, dz);
+        }
+        if (!d.entrySplashed && u >= 0.92) {
+          d.entrySplashed = true;
+          spawnDolphinSplash(dx, dz);
+        }
+        if (u >= 1) {
+          d.breaching = false;
+        }
+      }
+    }
+
+    // Expanding water-ripple splash rings
+    for (const s of splashPool) {
+      if (!s.active) continue;
+      s.age += dt;
+      const p = Math.min(1, s.age / 1.8);
+      s.mesh.scale.setScalar(0.6 + p * 3.8);
+      s.mesh.material.opacity = 0.65 * (1 - p) * (1 - p);
+      if (p >= 1) {
+        s.active = false;
+        s.mesh.visible = false;
+      }
     }
 
     // Soaring Brahminy Kites & Gulls in smooth sky thermals

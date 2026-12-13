@@ -47,6 +47,7 @@ export function createUIOverlay({
 }) {
   const root = document.createElement('div');
   root.id = 'tidelinee-ui';
+  root.classList.add('is-on-landing');
 
   const qualityOptions = `
     ${mobile ? '<option value="Auto">Auto</option>' : ''}
@@ -56,8 +57,8 @@ export function createUIOverlay({
   `;
 
   root.innerHTML = `
-    <div id="t-landing" class="t-landing">
-      <div class="t-card">
+    <div id="t-landing" class="t-landing t-landing-backdrop">
+      <div class="t-frameless">
         <div class="t-logo-wrap">${TIDELINEE_LOGO_SVG}</div>
         <h1 class="t-title">TIDELINEE</h1>
         <p class="t-subtitle">Tidelinee Beach — inspired by Miramar Beach &amp; Promenade in Goa, India</p>
@@ -65,7 +66,7 @@ export function createUIOverlay({
           Walk Tidelinee Beach at golden hour, breathe with the tide, and clear shoreline litter along the way.
           A tiny mindful habit in real life protects our beaches and marine life for everyone.
         </p>
-        <button id="t-start-btn" class="t-btn" type="button">Explore Tidelinee Beach</button>
+        <button id="t-start-btn" class="t-cta-btn" type="button">Explore Tidelinee Beach</button>
       </div>
     </div>
 
@@ -121,33 +122,40 @@ export function createUIOverlay({
     </div>
 
     <div id="t-guide-modal" class="t-landing t-modal-top is-hidden">
-      <div class="t-card t-guide-card">
-        <div class="t-guide-head">
-          <div class="t-logo-wrap">${TIDELINEE_LOGO_SVG}</div>
-          <h2 class="t-pause-title" style="margin-bottom: 6px;">TIDELINEE BEACH</h2>
-          <p class="t-subtitle" style="margin: 0; font-size: 0.78rem; text-transform: none; letter-spacing: 0.04em;">
-            Welcome to Tidelinee Beach — inspired by Miramar Beach &amp; Promenade in Goa, India
-          </p>
+      <div class="t-board">
+        <div class="t-board-stripe"></div>
+        <button id="t-guide-x" class="t-board-x" type="button" aria-label="Close">&times;</button>
+        <div class="t-board-inner">
+          <div class="t-board-head">
+            <div class="t-logo-wrap">${TIDELINEE_LOGO_SVG}</div>
+            <h2 class="t-board-title">TIDELINEE BEACH</h2>
+            <p class="t-board-sub">
+              Welcome to Tidelinee Beach — inspired by Miramar Beach &amp; Promenade in Goa, India
+            </p>
+          </div>
+          <h3 class="t-board-h3">Things to Do</h3>
+          <ol class="t-board-list">
+            <li><strong>Beach &amp; Sea Cleanup</strong> — Collect 10 coastal waste items along the shore and floating in the surf.</li>
+            <li><strong>Meditation by the Deck Chairs</strong> — Sit on a beach lounger or promenade bench to breathe with the tide.</li>
+            <li><strong>Swim with the Fish &amp; Find Treasures</strong> — Dive into deeper waters to explore Goan marine life and uncover 3 hidden sea-glass gems.</li>
+            <li><strong>Kick the Beach Balls &amp; Skip Stones</strong> — Play along the sandbar or skip stones across the waves.</li>
+            <li><strong>Take in the Beauty of the Waves</strong> — Stroll the promenade, look through the scenic viewfinder, and unwind at golden hour.</li>
+          </ol>
+          <div class="t-board-credit">Built by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a> — a solo developer passion project</div>
+          <div style="text-align: center;">
+            <button id="t-guide-close" class="t-board-close-pill" type="button">Step Back</button>
+          </div>
         </div>
-        <h3 class="t-guide-h3">Things to Do</h3>
-        <ol class="t-guide-list">
-          <li><strong>Beach &amp; Sea Cleanup</strong> — Collect 10 coastal waste items along the shore and floating in the surf.</li>
-          <li><strong>Meditation by the Deck Chairs</strong> — Sit on a beach lounger or promenade bench to breathe with the tide.</li>
-          <li><strong>Swim with the Fish &amp; Find Treasures</strong> — Dive into deeper waters to explore Goan marine life and uncover 3 hidden sea-glass gems.</li>
-          <li><strong>Kick the Beach Balls &amp; Skip Stones</strong> — Play along the sandbar or skip stones across the waves.</li>
-          <li><strong>Take in the Beauty of the Waves</strong> — Stroll the promenade, look through the scenic viewfinder, and unwind at golden hour.</li>
-        </ol>
-        <div class="t-credit" style="text-align: center;">Built by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a> — a solo developer passion project</div>
-        <div style="text-align: center;">
-          <button id="t-guide-close" class="t-btn" type="button">Close</button>
-        </div>
+        <div class="t-board-stripe"></div>
       </div>
     </div>
 
     <div id="t-info-modal" class="t-landing t-modal-top is-hidden">
       <div class="t-card t-info-card">
-        <div style="text-align: center;">
-          <h2 class="t-pause-title" style="margin-bottom: 14px;">ABOUT TIDELINEE</h2>
+        <button id="t-info-x" class="t-modal-x" type="button" aria-label="Close">&times;</button>
+        <div style="text-align: center; margin-bottom: 14px;">
+          <div class="t-logo-wrap" style="margin-bottom: 6px;">${TIDELINEE_LOGO_SVG}</div>
+          <h2 class="t-pause-title">About Tidelinee</h2>
         </div>
         <p class="t-info-text">
           Tidelinee is a peaceful 3D recreation inspired by Goa’s Miramar Beach Promenade at golden hour—designed as a quiet space to slow down, breathe with the Arabian Sea, and explore beneath the waves.
@@ -156,25 +164,27 @@ export function createUIOverlay({
           Keeping our real beaches clean is a tiny everyday inconvenience—carrying a bottle or wrapper to the nearest bin—yet it creates massive, lasting positive outcomes for Goa’s coastal communities, nesting Olive Ridley turtles, and the entire marine ecosystem.
         </p>
 
+        <hr class="t-info-divider" />
         <h3 class="t-info-heading">About the Project</h3>
         <p class="t-info-text">
-          Built by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a> as a solo developer passion project. Inspired by modern interactive worlds in games, I wanted to explore what’s possible in a browser using open-source software and today’s development landscape, learning new things while making something calm, interactive, fun, and educational. Hope you enjoy your time by the tide.
+          Built by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a> as a solo developer passion project. Inspired by modern interactive worlds, I wanted to explore what’s possible in a browser using open-source software and today’s AI-assisted development landscape—sharpening my skills while crafting something calm, interactive, fun, and educational. Hope you enjoy your time by the tide.
         </p>
 
+        <hr class="t-info-divider" />
         <h3 class="t-info-heading">Built With &amp; Credits</h3>
-        <p class="t-info-text" style="font-size: 0.82rem; margin-bottom: 8px;">
+        <p class="t-info-text" style="font-size: 0.84rem; margin-bottom: 8px;">
           <strong>Ocean &amp; Rendering Core:</strong> Built on <strong>Three.js / WebGL2</strong>, adapting the open-source <a href="https://github.com/Humpalumps/Ultra-Water" target="_blank" rel="noopener noreferrer">Ultra-Water</a> ocean simulation by Humpalumps (MIT License).
         </p>
-        <p class="t-info-text" style="font-size: 0.82rem;">
-          <strong>World &amp; Audio:</strong> Procedurally generated 3D coastal geometry, instanced foliage &amp; marine life, procedural PBR textures, and real-time Web Audio API soundscapes and hosted on Cloudflare Pages.
+        <p class="t-info-text" style="font-size: 0.84rem; margin-bottom: 0;">
+          <strong>World &amp; Audio:</strong> Procedurally generated 3D coastal geometry, instanced foliage &amp; marine life, procedural PBR textures, and real-time Web Audio API soundscapes—built with AI-assisted engineering and hosted on Cloudflare Pages.
         </p>
 
         ${ENABLE_SUPPORT_LINK ? `
-        <div style="text-align: center; margin: 14px 0 6px;">
+        <div style="text-align: center; margin: 16px 0 4px;">
           <a class="t-btn" style="display: inline-block; text-decoration: none; padding: 9px 22px; font-size: 0.8rem;" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">Support Tidelinee</a>
         </div>` : ''}
 
-        <div style="text-align: center; margin-top: 16px;">
+        <div style="text-align: center; margin-top: 20px;">
           <button id="t-info-close" class="t-btn" type="button">Close</button>
         </div>
       </div>
@@ -306,9 +316,11 @@ export function createUIOverlay({
   const spawnBtn = root.querySelector('#t-spawn-btn');
   const resetTideBtn = root.querySelector('#t-reset-tide-btn');
   const guideClose = root.querySelector('#t-guide-close');
+  const guideX = root.querySelector('#t-guide-x');
   const infoBtn = root.querySelector('#t-info-btn');
   const infoPauseBtn = root.querySelector('#t-info-pause-btn');
   const infoClose = root.querySelector('#t-info-close');
+  const infoX = root.querySelector('#t-info-x');
   const finaleExplore = root.querySelector('#t-finale-explore');
   const finaleReset = root.querySelector('#t-finale-reset');
   const qualitySel = root.querySelector('#t-quality');
@@ -369,9 +381,11 @@ export function createUIOverlay({
     glassRewardModal.classList.add('is-hidden');
     finaleModal.classList.add('is-hidden');
     if (paused && started) {
+      root.classList.remove('is-on-landing');
       landing.classList.add('is-hidden');
       pauseMenu.classList.remove('is-hidden');
     } else {
+      root.classList.add('is-on-landing');
       pauseMenu.classList.add('is-hidden');
       landing.classList.remove('is-hidden');
     }
@@ -396,6 +410,7 @@ export function createUIOverlay({
 
   function hideLanding() {
     started = true;
+    root.classList.remove('is-on-landing');
     landing.classList.add('is-hidden');
     pauseMenu.classList.add('is-hidden');
     guideModal.classList.add('is-hidden');
@@ -434,7 +449,7 @@ export function createUIOverlay({
   }
 
   function setPrompt(text) {
-    if (!text || mobile) {
+    if (!text || mobile || isMenuOpen()) {
       promptEl.classList.remove('is-visible');
     } else {
       promptEl.textContent = text;
@@ -555,21 +570,25 @@ export function createUIOverlay({
   spawnBtn.addEventListener('click', (e) => { e.stopPropagation(); onReturnSpawn?.(); hideLanding(); onStart?.(); });
   resetTideBtn.addEventListener('click', (e) => { e.stopPropagation(); onResetTide?.(); updateCleanupCount(0, 10); });
   guideClose.addEventListener('click', (e) => { e.stopPropagation(); closeBeachGuide(); });
+  guideX.addEventListener('click', (e) => { e.stopPropagation(); closeBeachGuide(); });
 
   const openInfo = (e) => {
     e.stopPropagation();
     document.exitPointerLock?.();
+    promptEl.classList.remove('is-visible');
     pauseMenu.classList.add('is-hidden');
     infoModal.classList.remove('is-hidden');
   };
-  infoBtn.addEventListener('click', openInfo);
-  infoPauseBtn.addEventListener('click', openInfo);
-  infoClose.addEventListener('click', (e) => {
+  const closeInfo = (e) => {
     e.stopPropagation();
     infoModal.classList.add('is-hidden');
     if (started) pauseMenu.classList.remove('is-hidden');
     else landing.classList.remove('is-hidden');
-  });
+  };
+  infoBtn.addEventListener('click', openInfo);
+  infoPauseBtn.addEventListener('click', openInfo);
+  infoClose.addEventListener('click', closeInfo);
+  infoX.addEventListener('click', closeInfo);
 
   finaleExplore.addEventListener('click', (e) => { e.stopPropagation(); finaleModal.classList.add('is-hidden'); onStart?.(); });
   finaleReset.addEventListener('click', (e) => { e.stopPropagation(); finaleModal.classList.add('is-hidden'); onResetTide?.(); updateCleanupCount(0, 10); onStart?.(); });

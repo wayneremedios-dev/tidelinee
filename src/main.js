@@ -469,14 +469,43 @@ function renderFrame(dt) {
     ambientAudio.playSeaGlassPing(1 - glassState.nearestDist / 20);
   }
 
-  const nearSignboard = (!zenMode.active && !viewfinderActive && !ui.debugCamera && !hoveredLitter && !hoveredGlass)
-    && Math.hypot(player.pos.x - MIRAMAR.signboard.x, player.pos.z - MIRAMAR.signboard.z) < 4.5;
-  const nearViewfinder = (!zenMode.active && !viewfinderActive && !ui.debugCamera && !hoveredLitter && !hoveredGlass && !nearSignboard)
-    && Math.hypot(player.pos.x - MIRAMAR.viewfinder.x, player.pos.z - MIRAMAR.viewfinder.z) < 2.4;
-  const nearPebbles = (!zenMode.active && !viewfinderActive && !ui.debugCamera && !hoveredLitter && !hoveredGlass && !nearSignboard && !nearViewfinder)
-    && beachInteractables.isLookingAtPebbles(camera);
-  const nearbySeat = (!zenMode.active && !viewfinderActive && !ui.debugCamera && !hoveredLitter && !hoveredGlass && !nearSignboard && !nearViewfinder && !nearPebbles)
-    ? zenMode.findNearbySeat(player.pos) : null;
+  activeInteractable = null;
+  if (!zenMode.active && !viewfinderActive && !ui.debugCamera && !uiOverlay?.isMenuOpen() && !uiOverlay?.isGuideOpen()) {
+    const nearSignboard = (!hoveredLitter && !hoveredGlass)
+      && Math.hypot(player.pos.x - MIRAMAR.signboard.x, player.pos.z - MIRAMAR.signboard.z) < 4.5;
+
+    let nearViewfinder = false;
+    if (!hoveredLitter && !hoveredGlass) {
+      const vdx = MIRAMAR.viewfinder.x - player.pos.x;
+      const vdz = MIRAMAR.viewfinder.z - player.pos.z;
+      const vDist = Math.hypot(vdx, vdz);
+      if (vDist < 3.8) {
+        camera.getWorldDirection(_vfCamDir);
+        const fLen = Math.hypot(_vfCamDir.x, _vfCamDir.z) || 1;
+        const dot = ((_vfCamDir.x / fLen) * vdx + (_vfCamDir.z / fLen) * vdz) / (vDist || 1);
+        nearViewfinder = vDist < 1.1 || dot > 0.45;
+      }
+    }
+
+    const nearPebbles = (!hoveredLitter && !hoveredGlass && !nearSignboard && !nearViewfinder)
+      && beachInteractables.isLookingAtPebbles(camera);
+    const nearbySeat = (!hoveredLitter && !hoveredGlass && !nearSignboard && !nearViewfinder && !nearPebbles)
+      ? zenMode.findNearbySeat(player.pos) : null;
+
+    if (hoveredLitter) {
+      activeInteractable = { type: 'litter', prompt: 'Press E or Click to collect', mobileLabel: 'Collect' };
+    } else if (hoveredGlass) {
+      activeInteractable = { type: 'glass', prompt: 'Press E or Click to collect sea glass', mobileLabel: 'Collect Sea Glass' };
+    } else if (nearViewfinder) {
+      activeInteractable = { type: 'viewfinder', prompt: 'Press E or Click to look through viewfinder', mobileLabel: 'Viewfinder' };
+    } else if (nearSignboard) {
+      activeInteractable = { type: 'signboard', prompt: 'Press E or Click to read beach guide', mobileLabel: 'Read Sign' };
+    } else if (nearPebbles) {
+      activeInteractable = { type: 'pebbles', prompt: 'Press F or Click to skip a stone', mobileLabel: 'Skip Stone' };
+    } else if (nearbySeat) {
+      activeInteractable = { type: 'seat', seat: nearbySeat, prompt: 'Press E or Click to sit & breathe', mobileLabel: 'Sit & Breathe' };
+    }
+  }
 
   let primaryMob = null;
   if (zenMode.active) {
@@ -490,24 +519,9 @@ function renderFrame(dt) {
     if (viewfinderActive) {
       uiOverlay?.setPrompt(null);
       uiOverlay?.setMobileContext({ primaryLabel: null, canSkip: false, isSwimming: false, exitLabel: 'Exit Viewfinder' });
-    } else if (hoveredLitter) {
-      uiOverlay?.setPrompt('Press E or Click to collect');
-      primaryMob = 'Collect';
-    } else if (hoveredGlass) {
-      uiOverlay?.setPrompt('Press E or Click to collect sea glass');
-      primaryMob = 'Collect Sea Glass';
-    } else if (nearSignboard) {
-      uiOverlay?.setPrompt('Press E or Click to read beach guide');
-      primaryMob = 'Read Sign';
-    } else if (nearViewfinder) {
-      uiOverlay?.setPrompt('Press E or Click to look through viewfinder');
-      primaryMob = 'Viewfinder';
-    } else if (nearPebbles) {
-      uiOverlay?.setPrompt('Press F or Click to skip a stone');
-      primaryMob = 'Skip Stone';
-    } else if (nearbySeat) {
-      uiOverlay?.setPrompt('Press E or Click to sit & breathe');
-      primaryMob = 'Sit & Breathe';
+    } else if (activeInteractable) {
+      uiOverlay?.setPrompt(activeInteractable.prompt);
+      primaryMob = activeInteractable.mobileLabel;
     } else {
       uiOverlay?.setPrompt(null);
     }
@@ -785,12 +799,35 @@ let lastGlassPing = -10;
 let viewfinderActive = false;
 let vfYaw = MIRAMAR.viewfinder.yaw;
 let vfPitch = 0.02;
+let activeInteractable = null;
+let viewfinderCooldownUntil = 0;
+const _vfCamDir = new THREE.Vector3();
+
+function enterViewfinder() {
+  const now = performance.now();
+  if (viewfinderActive || now < viewfinderCooldownUntil) return false;
+  viewfinderActive = true;
+  viewfinderCooldownUntil = now + 250;
+  vfYaw = MIRAMAR.viewfinder.yaw;
+  vfPitch = 0.02;
+  player.setEnabled(false);
+  uiOverlay?.setViewfinderActive(true);
+  if (!mobile && document.pointerLockElement !== renderer.domElement) {
+    renderer.domElement.requestPointerLock?.();
+  }
+  return true;
+}
 
 function exitViewfinder() {
-  if (!viewfinderActive) return;
+  const now = performance.now();
+  if (!viewfinderActive || now < viewfinderCooldownUntil) return;
   viewfinderActive = false;
+  viewfinderCooldownUntil = now + 250;
   uiOverlay?.setViewfinderActive(false);
   player.setEnabled(true);
+  if (!mobile && !uiOverlay?.isMenuOpen()) {
+    player.engage();
+  }
 }
 
 document.addEventListener('mousemove', (e) => {
@@ -891,57 +928,53 @@ function handleInteract() {
     exitViewfinder();
     return true;
   }
-  const res = cleanup.collectHovered();
-  if (res) {
-    uiOverlay.updateCleanupCount(res.collected, res.total);
-    if (res.completed) {
-      ambientAudio.playFinaleChord();
-      sky.params.turbidity = 3.8;
-      sunDirty = true;
-    } else {
-      ambientAudio.playChime();
-      uiOverlay.showConservationNote(res.note.title, res.note.text);
+  if (!activeInteractable) return false;
+
+  switch (activeInteractable.type) {
+    case 'litter': {
+      const res = cleanup.collectHovered();
+      if (res) {
+        uiOverlay.updateCleanupCount(res.collected, res.total);
+        if (res.completed) {
+          ambientAudio.playFinaleChord();
+          sky.params.turbidity = 3.8;
+          sunDirty = true;
+        } else {
+          ambientAudio.playChime();
+          uiOverlay.showConservationNote(res.note.title, res.note.text);
+        }
+        return true;
+      }
+      return false;
     }
-    return true;
-  }
-  const glassRes = underwaterLife.collectHoveredGlass();
-  if (glassRes) {
-    ambientAudio.playSeaGlassSparkle();
-    uiOverlay.updateSeaGlassCount(glassRes.found);
-    if (glassRes.found >= glassRes.total) {
-      ambientAudio.enableSeaGlassChimes(true);
-      uiOverlay.unlockSunsetDusk();
-      uiOverlay.showGlassReward();
+    case 'glass': {
+      const glassRes = underwaterLife.collectHoveredGlass();
+      if (glassRes) {
+        ambientAudio.playSeaGlassSparkle();
+        uiOverlay.updateSeaGlassCount(glassRes.found);
+        if (glassRes.found >= glassRes.total) {
+          ambientAudio.enableSeaGlassChimes(true);
+          uiOverlay.unlockSunsetDusk();
+          uiOverlay.showGlassReward();
+        }
+        return true;
+      }
+      return false;
     }
-    return true;
+    case 'signboard':
+      uiOverlay.openBeachGuide();
+      return true;
+    case 'viewfinder':
+      return enterViewfinder();
+    case 'pebbles':
+      triggerStoneSkip();
+      return true;
+    case 'seat':
+      zenMode.enter(player, activeInteractable.seat);
+      return true;
+    default:
+      return false;
   }
-  const nearSign = Math.hypot(player.pos.x - MIRAMAR.signboard.x, player.pos.z - MIRAMAR.signboard.z) < 4.5;
-  if (nearSign) {
-    uiOverlay.openBeachGuide();
-    return true;
-  }
-  const nearVf = Math.hypot(player.pos.x - MIRAMAR.viewfinder.x, player.pos.z - MIRAMAR.viewfinder.z) < 2.4;
-  if (nearVf) {
-    viewfinderActive = true;
-    vfYaw = MIRAMAR.viewfinder.yaw;
-    vfPitch = 0.02;
-    player.setEnabled(false);
-    uiOverlay?.setViewfinderActive(true);
-    if (!mobile && document.pointerLockElement !== renderer.domElement) {
-      renderer.domElement.requestPointerLock?.();
-    }
-    return true;
-  }
-  if (beachInteractables.isLookingAtPebbles(camera)) {
-    triggerStoneSkip();
-    return true;
-  }
-  const seat = zenMode.findNearbySeat(player.pos);
-  if (seat) {
-    zenMode.enter(player, seat);
-    return true;
-  }
-  return false;
 }
 
 window.addEventListener('keydown', (e) => {

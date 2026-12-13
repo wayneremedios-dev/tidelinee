@@ -4,6 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Tidelinee — Explore Tidelinee Beach</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d151c'/%3E%3Ccircle cx='32' cy='25' r='11' fill='%23F5C443'/%3E%3Cpath d='M10 38c7-5 15-5 22 0s15 5 22 0' fill='none' stroke='%2338BDF8' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M14 48c6-4 12-4 18 0s12 4 18 0' fill='none' stroke='%231E7FA3' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <style>
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
@@ -36,38 +39,103 @@
     .mobile #pFps { font-size: 26px; }
     .mobile #hud { font-size: 8px; }
 
-    /* Tidelinee Landing & Minimal HUD */
-    #tidelinee-ui { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; user-select: none; }
+    /* Tidelinee Calm Coastal UI & Typography */
+    #tidelinee-ui { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; user-select: none; }
+    #tidelinee-ui .t-hud-left,
+    #tidelinee-ui .t-hud-top,
+    #tidelinee-ui .t-music-player,
+    #tidelinee-ui .t-mob-actions {
+      transition: opacity 500ms ease, visibility 500ms ease;
+    }
+    #tidelinee-ui.is-on-landing .t-hud-left,
+    #tidelinee-ui.is-on-landing .t-hud-top,
+    #tidelinee-ui.is-on-landing .t-music-player,
+    #tidelinee-ui.is-on-landing .t-mob-actions {
+      opacity: 0; visibility: hidden; pointer-events: none;
+    }
+
     .t-landing {
       position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-      background: rgba(8, 16, 24, 0.54);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      transition: opacity 0.45s ease, visibility 0.45s ease; z-index: 30;
+      background: rgba(16, 14, 12, 0.44);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), visibility 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 30;
     }
     .t-landing.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-    .t-card {
-      text-align: center; padding: 38px 44px; border-radius: 18px;
-      background: rgba(14, 24, 34, 0.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
-      color: #f8f2e8; max-width: 90vw;
+    .t-landing .t-card,
+    .t-landing .t-frameless,
+    .t-landing .t-board {
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .t-landing.is-hidden .t-card,
+    .t-landing.is-hidden .t-frameless,
+    .t-landing.is-hidden .t-board {
+      transform: translateY(10px) scale(0.985);
+      opacity: 0;
+    }
+
+    /* Frameless Serene Landing Screen */
+    .t-landing-backdrop {
+      background: radial-gradient(circle at 50% 48%, rgba(16, 20, 24, 0.48) 0%, rgba(12, 16, 20, 0.22) 55%, rgba(10, 14, 18, 0.52) 100%);
+      backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    }
+    .t-frameless {
+      text-align: center; max-width: 640px; padding: 0 24px; color: #faf5ec;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .t-frameless .t-logo-svg { width: 58px; height: 58px; filter: drop-shadow(0 4px 18px rgba(245, 196, 67, 0.35)); }
     .t-title {
-      margin: 0; font-family: Georgia, 'Times New Roman', serif; font-weight: 400;
-      font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: 0.28em; text-indent: 0.28em;
-      color: #fff6e8; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+      margin: 6px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500;
+      font-size: clamp(2.5rem, 6.2vw, 4.1rem); letter-spacing: 0.32em; text-indent: 0.32em;
+      color: #fdf8ef; text-shadow: 0 4px 28px rgba(8, 12, 16, 0.65);
     }
     .t-subtitle {
-      margin: 10px 0 30px; font-size: 0.92rem; letter-spacing: 0.16em; text-transform: uppercase;
-      color: rgba(255, 232, 198, 0.78);
+      margin: 12px 0 22px; font-size: clamp(0.72rem, 1.5vw, 0.84rem); letter-spacing: 0.16em;
+      text-transform: uppercase; color: rgba(246, 232, 208, 0.84); text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    }
+    .t-mission {
+      margin: 0 auto 32px; max-width: 490px; font-size: clamp(0.88rem, 1.8vw, 0.98rem); line-height: 1.65;
+      color: rgba(250, 245, 236, 0.88); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+    }
+    .t-cta-btn {
+      padding: 14px 36px; border-radius: 999px;
+      background: rgba(248, 241, 229, 0.16);
+      border: 1px solid rgba(248, 235, 210, 0.45);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      color: #fdf8ef; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.92rem; font-weight: 500;
+      letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+    }
+    .t-cta-btn:hover {
+      background: rgba(235, 204, 150, 0.3); border-color: rgba(255, 240, 212, 0.82);
+      transform: translateY(-1px); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Warm Twilight Glass Card (About, Pause, Finale, Reward) */
+    .t-card {
+      position: relative; text-align: center; padding: 34px 38px; border-radius: 22px;
+      background: rgba(24, 21, 18, 0.72);
+      backdrop-filter: blur(22px) saturate(135%); -webkit-backdrop-filter: blur(22px) saturate(135%);
+      border: 1px solid rgba(246, 232, 208, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 248, 235, 0.14), 0 26px 64px rgba(0, 0, 0, 0.48);
+      color: #f6f1e9; max-width: 90vw; box-sizing: border-box;
     }
     .t-btn {
-      padding: 13px 34px; border-radius: 999px; border: 1px solid rgba(255, 224, 175, 0.45);
-      background: rgba(255, 220, 168, 0.18); color: #fff6e8; font-size: 0.95rem;
-      letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+      padding: 11px 28px; border-radius: 999px; border: 1px solid rgba(232, 198, 138, 0.48);
+      background: rgba(232, 198, 138, 0.22); color: #fdf8ef; font-size: 0.86rem; font-weight: 500;
+      letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
       transition: background 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
     }
-    .t-btn:hover { background: rgba(255, 220, 168, 0.32); border-color: rgba(255, 230, 190, 0.75); transform: translateY(-1px); }
+    .t-btn:hover { background: rgba(232, 198, 138, 0.36); border-color: rgba(246, 232, 208, 0.75); transform: translateY(-1px); }
     .t-btn:active { transform: translateY(0); }
+    .t-modal-x {
+      position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 50%;
+      border: 1px solid rgba(246, 232, 208, 0.18); background: rgba(255, 250, 242, 0.06);
+      color: rgba(246, 241, 233, 0.78); font-size: 18px; line-height: 1; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .t-modal-x:hover { background: rgba(255, 250, 242, 0.16); color: #fff; }
 
     .t-hud-top {
       position: fixed; top: 14px; right: 14px; display: flex; align-items: center; gap: 8px; z-index: 36; pointer-events: auto;
@@ -101,33 +169,26 @@
       font-size: 12px; z-index: 60; pointer-events: none;
     }
 
-    .t-pause-card { min-width: min(360px, 86vw); padding: 32px 36px; }
+    .t-pause-card {
+      min-width: min(390px, 90vw); padding: 28px 32px;
+      scrollbar-width: thin; scrollbar-color: rgba(232, 198, 138, 0.28) transparent;
+    }
     .t-pause-title {
-      margin: 0; font-family: Georgia, 'Times New Roman', serif; font-weight: 400;
-      font-size: 1.5rem; letter-spacing: 0.24em; text-indent: 0.24em; color: #fff6e8;
+      margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500;
+      font-size: 1.75rem; letter-spacing: 0.16em; text-indent: 0.16em; color: #fdf8ef;
     }
     .t-pause-row {
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      padding: 10px 14px; margin-bottom: 16px; border-radius: 10px;
-      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 236, 205, 0.14);
+      padding: 11px 2px; border-bottom: 1px solid rgba(246, 232, 208, 0.1);
     }
-    .t-pause-label { font-size: 0.85rem; letter-spacing: 0.04em; color: rgba(255, 244, 228, 0.85); }
+    .t-pause-label { font-size: 0.85rem; letter-spacing: 0.03em; color: rgba(246, 241, 233, 0.85); }
     .t-pause-select {
-      background: rgba(18, 22, 26, 0.75); color: #fff6e8; border: 1px solid rgba(255, 224, 175, 0.35);
-      border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 0.84rem; cursor: pointer; outline: none;
+      background: rgba(255, 250, 242, 0.08); color: #fdf8ef; border: 1px solid rgba(246, 232, 208, 0.22);
+      border-radius: 999px; padding: 5px 14px; font: inherit; font-size: 0.8rem; cursor: pointer; outline: none;
     }
-    .t-controls-box {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px;
-      text-align: left; padding: 12px 14px; margin-bottom: 24px; border-radius: 10px;
-      background: rgba(0, 0, 0, 0.22); font-size: 0.78rem; color: rgba(255, 244, 228, 0.78);
-    }
-    .t-ctrl-item { display: flex; align-items: center; gap: 6px; }
-    .t-ctrl-item kbd {
-      padding: 2px 6px; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 0.72rem;
-      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.18); color: #ffe7c2;
-    }
+    .t-pause-select option { background: #1c1916; color: #f6f1e9; }
     .t-pause-actions { display: flex; flex-direction: column; gap: 10px; align-items: center; }
-    .t-btn-ghost { background: transparent; border-color: rgba(255, 224, 175, 0.25); font-size: 0.82rem; padding: 9px 22px; }
+    .t-btn-ghost { background: rgba(255, 250, 242, 0.06); border-color: rgba(246, 232, 208, 0.22); font-size: 0.82rem; padding: 9px 22px; }
     .t-btn-ghost.is-hidden { display: none; }
 
     .t-hud-left { position: fixed; top: 14px; left: 14px; z-index: 36; pointer-events: auto; }
@@ -175,22 +236,26 @@
       transition: opacity 0.35s ease;
     }
 
-    .t-mission {
-      margin: -14px auto 24px; max-width: 440px; font-size: 0.86rem; line-height: 1.5;
-      color: rgba(255, 240, 218, 0.84);
-    }
     .t-pause-row-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
     .t-info-card {
-      max-width: min(500px, 90vw); max-height: 85dvh; overflow-y: auto; padding: 28px 32px;
-      box-sizing: border-box; text-align: left;
+      max-width: min(520px, 90vw); max-height: 85dvh; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+      padding: 30px 34px; box-sizing: border-box; text-align: left;
+      scrollbar-width: thin; scrollbar-color: rgba(232, 198, 138, 0.28) transparent;
     }
-    .t-info-text { font-size: 0.88rem; line-height: 1.55; color: rgba(255, 244, 228, 0.88); margin: 0 0 12px; }
+    .t-info-card::-webkit-scrollbar, .t-pause-card::-webkit-scrollbar { width: 6px; }
+    .t-info-card::-webkit-scrollbar-track, .t-pause-card::-webkit-scrollbar-track { background: transparent; margin: 14px 0; }
+    .t-info-card::-webkit-scrollbar-thumb, .t-pause-card::-webkit-scrollbar-thumb { background: rgba(232, 198, 138, 0.26); border-radius: 999px; }
+    .t-info-card::-webkit-scrollbar-thumb:hover, .t-pause-card::-webkit-scrollbar-thumb:hover { background: rgba(232, 198, 138, 0.45); }
+    .t-info-card::-webkit-scrollbar-button, .t-pause-card::-webkit-scrollbar-button { display: none; }
+    .t-info-text { font-size: 0.9rem; line-height: 1.65; color: rgba(246, 241, 233, 0.88); margin: 0 0 14px; }
+    .t-info-divider { border: 0; border-top: 1px solid rgba(246, 232, 208, 0.1); margin: 16px 0; }
     .t-info-heading {
-      margin: 14px 0 6px; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: #38bdf8;
+      margin: 0 0 8px; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+      color: #E5C287; font-weight: 600;
     }
-    .t-info-card a { color: #f5c443; text-decoration: none; border-bottom: 1px solid rgba(245, 196, 67, 0.45); }
-    .t-info-card a:hover { color: #ffe391; border-bottom-color: #ffe391; }
-    .t-info-btn { width: 28px; height: 28px; padding: 0; justify-content: center; font-family: Georgia, serif; font-style: italic; font-weight: 700; }
+    .t-info-card a { color: #93C5D4; text-decoration: none; border-bottom: 1px solid rgba(147, 197, 212, 0.4); }
+    .t-info-card a:hover { color: #bfe3ee; border-bottom-color: #bfe3ee; }
+    .t-info-btn { width: 28px; height: 28px; padding: 0; justify-content: center; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 600; font-size: 14px; }
 
     /* Larger, high-contrast Coastal Fact Card */
     .t-note-card {
@@ -204,31 +269,34 @@
     .t-note-title { font-size: 17px; font-weight: 700; letter-spacing: 0.03em; color: #ffe3a8; }
     .t-note-body { margin: 0; font-size: 15px; line-height: 1.5; color: rgba(255, 248, 238, 0.94); }
 
-    /* Bottom-Right Ambient Music Mini-Player (above pause backdrop so always clickable) */
+    /* Bottom-Right Ambient Music Mini-Player (Warm Twilight Glass, above pause backdrop) */
     .t-music-player {
       position: fixed; right: 16px; bottom: 16px; z-index: 36; display: flex; align-items: flex-end; gap: 8px; pointer-events: auto;
     }
     .t-music-toggle-fab {
-      display: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 236, 205, 0.25);
-      background: rgba(14, 24, 34, 0.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      color: #ffe3b3; font-size: 18px; cursor: pointer;
+      display: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(246, 232, 208, 0.18);
+      background: rgba(24, 21, 18, 0.72); backdrop-filter: blur(22px) saturate(135%); -webkit-backdrop-filter: blur(22px) saturate(135%);
+      color: #E5C287; font-size: 18px; cursor: pointer;
     }
     .t-music-body {
-      width: 248px; padding: 12px 14px; border-radius: 14px;
-      background: rgba(14, 24, 34, 0.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.16); color: #f8f2e8; box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+      width: 248px; padding: 13px 15px; border-radius: 16px;
+      background: rgba(24, 21, 18, 0.72); backdrop-filter: blur(22px) saturate(135%); -webkit-backdrop-filter: blur(22px) saturate(135%);
+      border: 1px solid rgba(246, 232, 208, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 248, 235, 0.12), 0 16px 40px rgba(0, 0, 0, 0.42);
+      color: rgba(246, 241, 233, 0.9);
     }
-    .t-track-title { font-size: 12.5px; font-weight: 600; color: #fff5e4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .t-track-artist { font-size: 11px; color: rgba(255, 236, 205, 0.65); margin-bottom: 8px; }
-    .t-music-controls { display: flex; gap: 6px; margin-bottom: 8px; }
+    .t-track-title { font-size: 12.5px; font-weight: 600; color: #fdf8ef; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t-track-artist { font-size: 11px; color: rgba(246, 232, 208, 0.62); margin-bottom: 9px; }
+    .t-music-controls { display: flex; gap: 6px; margin-bottom: 9px; }
     .t-m-btn {
-      padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255, 236, 205, 0.22);
-      background: rgba(255, 255, 255, 0.08); color: #fff6e8; font-size: 11px; cursor: pointer;
+      padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(246, 232, 208, 0.18);
+      background: rgba(246, 232, 208, 0.08); color: rgba(246, 241, 233, 0.9); font-size: 11px; cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
     }
-    .t-m-btn:hover { background: rgba(255, 224, 175, 0.22); }
-    .t-music-sliders { display: flex; flex-direction: column; gap: 4px; }
-    .t-slider-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10.5px; color: rgba(255, 240, 218, 0.78); }
-    .t-slider-row input { width: 140px; accent-color: #f0c078; cursor: pointer; }
+    .t-m-btn:hover { background: rgba(232, 198, 138, 0.24); border-color: rgba(232, 198, 138, 0.45); }
+    .t-music-sliders { display: flex; flex-direction: column; gap: 5px; }
+    .t-slider-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10.5px; color: rgba(246, 232, 208, 0.75); }
+    .t-slider-row input { width: 140px; accent-color: #E5C287; cursor: pointer; }
     @media (max-width: 720px) {
       .t-music-toggle-fab { display: inline-flex; align-items: center; justify-content: center; }
       .t-music-player.is-collapsed .t-music-body { display: none; }
@@ -237,31 +305,35 @@
     /* Tidelinee SVG Logo & Clean 2x2 Pause Grid */
     .t-logo-wrap { display: flex; justify-content: center; margin-bottom: 10px; }
     .t-logo-svg { width: 52px; height: 52px; filter: drop-shadow(0 4px 14px rgba(245, 196, 67, 0.25)); }
-    .t-pause-card { min-width: min(370px, 88vw); padding: 26px 32px; }
-    .t-controls-muted {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; text-align: left;
-      padding: 10px 12px; margin-bottom: 18px; border-radius: 10px;
-      background: rgba(0, 0, 0, 0.18); font-size: 0.72rem; color: rgba(255, 244, 228, 0.62);
+    .t-pause-card {
+      min-width: min(390px, 90vw); padding: 28px 32px;
+      scrollbar-width: thin; scrollbar-color: rgba(232, 198, 138, 0.28) transparent;
     }
+    .t-controls-muted {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; text-align: left;
+      padding: 12px 2px; margin: 4px 0 18px;
+      font-size: 0.74rem; color: rgba(246, 241, 233, 0.65);
+    }
+    .t-ctrl-item { display: flex; align-items: center; gap: 6px; }
     .t-controls-muted kbd {
-      padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 0.68rem;
-      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); color: rgba(255, 231, 194, 0.85);
+      padding: 2px 6px; border-radius: 5px; font-family: ui-monospace, Consolas, monospace; font-size: 0.68rem;
+      background: rgba(246, 232, 208, 0.1); border: 1px solid rgba(246, 232, 208, 0.14); color: rgba(246, 232, 208, 0.9);
     }
     .t-pause-grid {
       display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%;
     }
     .t-grid-btn {
-      width: 100%; padding: 11px 10px; border-radius: 12px; font-size: 0.84rem; letter-spacing: 0.08em;
+      width: 100%; min-height: 44px; padding: 11px 12px; border-radius: 12px; font-size: 0.82rem; letter-spacing: 0.08em;
       text-transform: uppercase; cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease;
     }
     .t-grid-btn-primary {
-      border: 1px solid rgba(245, 196, 67, 0.55); background: rgba(245, 196, 67, 0.2); color: #fff6e8; font-weight: 600;
+      border: 1px solid rgba(232, 198, 138, 0.48); background: rgba(232, 198, 138, 0.24); color: #fdf8ef; font-weight: 600;
     }
-    .t-grid-btn-primary:hover { background: rgba(245, 196, 67, 0.34); }
+    .t-grid-btn-primary:hover { background: rgba(232, 198, 138, 0.38); border-color: rgba(246, 232, 208, 0.72); }
     .t-grid-btn-sec {
-      border: 1px solid rgba(255, 236, 205, 0.22); background: rgba(255, 255, 255, 0.07); color: rgba(255, 246, 232, 0.88);
+      border: 1px solid rgba(246, 232, 208, 0.16); background: rgba(255, 250, 242, 0.06); color: rgba(246, 241, 233, 0.88);
     }
-    .t-grid-btn-sec:hover { background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 236, 205, 0.45); }
+    .t-grid-btn-sec:hover { background: rgba(255, 250, 242, 0.14); border-color: rgba(246, 232, 208, 0.36); }
 
     /* Binocular Viewfinder & Stone Skip Toast */
     .t-viewfinder {
@@ -294,24 +366,65 @@
     .t-credit a { color: #f5c443; text-decoration: none; border-bottom: 1px solid rgba(245, 196, 67, 0.45); }
     .t-credit a:hover { color: #ffe391; border-bottom-color: #ffe391; }
 
-    /* Beach Guide, About & Reward Modals (above HUD & mobile controls) */
+    /* Beach Guide (Tactile Teak & Ivory Signboard), About & Reward Modals */
     .t-modal-top {
-      z-index: 2000; background: rgba(8, 16, 24, 0.72);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      z-index: 2000; background: rgba(10, 14, 18, 0.58);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     }
-    .t-guide-card {
-      max-width: min(520px, 92vw); max-height: 85dvh; overflow-y: auto; padding: 26px 28px; text-align: left;
-      background: rgba(14, 24, 34, 0.84); border: 1px solid rgba(255, 255, 255, 0.16); box-sizing: border-box;
+    .t-board {
+      position: relative; width: min(84vw, 820px); max-width: 820px; max-height: 86dvh; overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch; box-sizing: border-box; border-radius: 10px; overflow-wrap: break-word;
+      border: 12px solid #442C1E;
+      background: linear-gradient(180deg, #D9D3C7 0%, #CFC8BA 100%);
+      box-shadow: inset 0 0 28px rgba(45, 34, 24, 0.08), inset 0 0 0 1px rgba(68, 44, 30, 0.25), 0 26px 65px rgba(0, 0, 0, 0.55);
+      color: #1E2A32; text-align: left;
+      scrollbar-width: thin; scrollbar-color: rgba(74, 50, 34, 0.28) transparent;
     }
-    .t-guide-head { text-align: center; margin-bottom: 16px; }
-    .t-guide-h3 {
-      margin: 0 0 10px; font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: #38bdf8;
+    .t-board::-webkit-scrollbar { width: 6px; }
+    .t-board::-webkit-scrollbar-track { background: transparent; margin: 12px 0; }
+    .t-board::-webkit-scrollbar-thumb { background: rgba(74, 50, 34, 0.28); border-radius: 999px; }
+    .t-board::-webkit-scrollbar-thumb:hover { background: rgba(74, 50, 34, 0.45); }
+    .t-board::-webkit-scrollbar-button { display: none; }
+    .t-board-stripe { height: 4px; width: 100%; background: #1C6985; }
+    .t-board-inner { padding: 32px 44px 26px; }
+    .t-board-x {
+      position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%;
+      border: 1px solid rgba(68, 44, 30, 0.22); background: rgba(68, 44, 30, 0.08);
+      color: #1E2A32; font-size: 18px; line-height: 1; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.18s ease;
     }
-    .t-guide-list {
-      margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 9px;
-      font-size: 0.88rem; line-height: 1.45; color: rgba(255, 246, 232, 0.9);
+    .t-board-x:hover { background: rgba(68, 44, 30, 0.16); }
+    .t-board-head { text-align: center; margin-bottom: 18px; }
+    .t-board-title {
+      margin: 4px 0 6px; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600;
+      font-size: clamp(1.65rem, 4vw, 2.2rem); letter-spacing: 0.14em; text-indent: 0.14em; color: #18252E;
     }
-    .t-guide-list strong { color: #ffe3a8; }
+    .t-board-sub {
+      margin: 0; font-size: 0.88rem; font-style: italic; color: #3D4D58; line-height: 1.45;
+    }
+    .t-board-h3 {
+      margin: 0 0 12px; font-size: 0.76rem; font-weight: 600; letter-spacing: 0.16em;
+      text-transform: uppercase; color: #195E78;
+    }
+    .t-board-list {
+      margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 11px;
+      font-size: 15.5px; line-height: 1.6; color: #1E2A32;
+    }
+    .t-board-list strong { color: #142028; font-weight: 600; }
+    .t-board-credit {
+      margin: 20px 0 14px; padding-top: 14px; border-top: 1px solid rgba(30, 42, 50, 0.14);
+      text-align: center; font-size: 0.82rem; color: #3D4D58;
+    }
+    .t-board-credit a { color: #195E78; text-decoration: none; font-weight: 500; border-bottom: 1px solid rgba(25, 94, 120, 0.35); }
+    .t-board-credit a:hover { border-bottom-color: #195E78; }
+    .t-board-close-pill {
+      padding: 10px 28px; border-radius: 999px; border: 1px solid rgba(28, 105, 133, 0.35);
+      background: rgba(68, 44, 30, 0.08); color: #1E2A32; font-size: 0.8rem; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .t-board-close-pill:hover { background: rgba(28, 105, 133, 0.16); border-color: #1C6985; }
 
     /* Mobile Context Action Cluster & Top-Right Minimized Controls */
     .t-mob-actions {
@@ -361,8 +474,8 @@
 
     .t-mob-icon-btn {
       display: none; width: 34px; height: 34px; border-radius: 50%; align-items: center; justify-content: center;
-      background: rgba(14, 24, 34, 0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.2); color: #fff6e8; font-size: 15px; cursor: pointer;
+      background: rgba(24, 21, 18, 0.72); backdrop-filter: blur(22px) saturate(135%); -webkit-backdrop-filter: blur(22px) saturate(135%);
+      border: 1px solid rgba(246, 232, 208, 0.18); color: #fdf8ef; font-size: 15px; cursor: pointer;
     }
     .mobile .t-desktop-only { display: none !important; }
     .mobile .t-mob-icon-btn { display: inline-flex; }
@@ -374,6 +487,17 @@
       }
       .t-note-title { font-size: 14px; }
       .t-note-body { font-size: 12.5px; line-height: 1.45; }
+      .t-info-card, .t-pause-card {
+        width: calc(100vw - 24px); max-height: 84dvh; overflow-y: auto; overflow-x: hidden;
+        overflow-wrap: break-word; padding: 22px 18px max(22px, env(safe-area-inset-bottom)); box-sizing: border-box;
+      }
+      .t-board {
+        width: calc(100vw - 24px); max-width: 480px; max-height: 85dvh; border-width: 8px;
+        overflow-y: auto; overflow-x: hidden; box-sizing: border-box;
+      }
+      .t-board-inner { padding: 20px 18px max(20px, env(safe-area-inset-bottom)); }
+      .t-board-list { font-size: 13.5px; line-height: 1.5; }
+      .t-grid-btn, .t-btn, .t-board-close-pill { min-height: 44px; }
     }
     .mobile .t-music-player {
       top: 56px; bottom: auto; right: 14px;
