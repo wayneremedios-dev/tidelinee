@@ -60,19 +60,19 @@ export function createUIOverlay({
       <div class="t-card">
         <div class="t-logo-wrap">${TIDELINEE_LOGO_SVG}</div>
         <h1 class="t-title">TIDELINEE</h1>
-        <p class="t-subtitle">Miramar Promenade, Goa</p>
+        <p class="t-subtitle">Tidelinee Beach — inspired by Miramar Beach &amp; Promenade in Goa, India</p>
         <p class="t-mission">
-          Walk Goa’s Miramar coast at golden hour, breathe with the tide, and clear shoreline litter along the way.
+          Walk Tidelinee Beach at golden hour, breathe with the tide, and clear shoreline litter along the way.
           A tiny mindful habit in real life protects our beaches and marine life for everyone.
         </p>
-        <button id="t-start-btn" class="t-btn" type="button">Walk the Shore</button>
+        <button id="t-start-btn" class="t-btn" type="button">Explore Tidelinee Beach</button>
       </div>
     </div>
 
     <div id="t-pause" class="t-landing is-hidden">
       <div class="t-card t-pause-card">
         <div class="t-logo-wrap">${TIDELINEE_LOGO_SVG}</div>
-        <p class="t-subtitle" style="margin: 2px 0 16px;">Miramar Promenade, Goa</p>
+        <p class="t-subtitle" style="margin: 2px 0 16px;">Tidelinee Beach • Inspired by Miramar Beach &amp; Promenade, Goa</p>
 
         <div class="t-pause-row">
           <span class="t-pause-label">Graphics Quality</span>
@@ -126,7 +126,7 @@ export function createUIOverlay({
           <div class="t-logo-wrap">${TIDELINEE_LOGO_SVG}</div>
           <h2 class="t-pause-title" style="margin-bottom: 6px;">TIDELINEE BEACH</h2>
           <p class="t-subtitle" style="margin: 0; font-size: 0.78rem; text-transform: none; letter-spacing: 0.04em;">
-            Welcome to Tidelinee Beach — inspired by Miramar Beach in Goa, India
+            Welcome to Tidelinee Beach — inspired by Miramar Beach &amp; Promenade in Goa, India
           </p>
         </div>
         <h3 class="t-guide-h3">Things to Do</h3>
@@ -137,7 +137,7 @@ export function createUIOverlay({
           <li><strong>Kick the Beach Balls &amp; Skip Stones</strong> — Play along the sandbar or skip stones across the waves.</li>
           <li><strong>Take in the Beauty of the Waves</strong> — Stroll the promenade, look through the scenic viewfinder, and unwind at golden hour.</li>
         </ol>
-        <div class="t-credit" style="text-align: center;">${CREATOR_CREDIT_HTML}</div>
+        <div class="t-credit" style="text-align: center;">Built by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a> — a solo developer passion project</div>
         <div style="text-align: center;">
           <button id="t-guide-close" class="t-btn" type="button">Close</button>
         </div>
@@ -174,8 +174,7 @@ export function createUIOverlay({
           <a class="t-btn" style="display: inline-block; text-decoration: none; padding: 9px 22px; font-size: 0.8rem;" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">Support Tidelinee</a>
         </div>` : ''}
 
-        <div class="t-credit" style="text-align: center;">${CREATOR_CREDIT_HTML}</div>
-        <div style="text-align: center;">
+        <div style="text-align: center; margin-top: 16px;">
           <button id="t-info-close" class="t-btn" type="button">Close</button>
         </div>
       </div>
@@ -194,7 +193,7 @@ export function createUIOverlay({
 
     <div id="t-finale-modal" class="t-landing t-modal-top is-hidden">
       <div class="t-card t-info-card t-finale-card">
-        <h2 class="t-pause-title" style="color: #ffe3a8; margin-bottom: 12px;">MIRAMAR SHORE RESTORED</h2>
+        <h2 class="t-pause-title" style="color: #ffe3a8; margin-bottom: 12px;">TIDELINEE BEACH RESTORED</h2>
         <p class="t-info-text">
           Amazing work clearing the coast virtually. Carrying that same small habit into real life—choosing to bin our waste—costs us almost nothing, yet protects Goa’s beaches, marine life, and entire coastal ecosystem for everyone.
         </p>
