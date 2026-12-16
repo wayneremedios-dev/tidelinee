@@ -265,6 +265,39 @@ export class AmbientAudio {
     this._playSoftNote(740 + pitchBoost * 85, 0.055, 0.22, this.masterGain);
   }
 
+  playFishingCast() {
+    if (!this.enabled) return;
+    this.unlock();
+    this._playSoftNote(420, 0.04, 0.14, this.masterGain);
+  }
+
+  playFishingBite() {
+    if (!this.enabled) return;
+    this.unlock();
+    this._playSoftNote(660, 0.075, 0.18, this.masterGain);
+    setTimeout(() => this._playSoftNote(880, 0.075, 0.22, this.masterGain), 85);
+  }
+
+  playFishingHook() {
+    if (!this.enabled) return;
+    this.unlock();
+    this._playSoftNote(523.25, 0.065, 0.16, this.masterGain);
+    setTimeout(() => this._playSoftNote(783.99, 0.06, 0.22, this.masterGain), 65);
+  }
+
+  playReelTick() {
+    if (!this.enabled || !this.ctx || !this.masterGain) return;
+    this._playSoftNote(960, 0.018, 0.035, this.masterGain);
+  }
+
+  playReleaseSplash() {
+    if (!this.enabled) return;
+    this.unlock();
+    this._playSoftNote(360, 0.065, 0.16, this.masterGain);
+    setTimeout(() => this._playSoftNote(587.33, 0.05, 0.45, this.masterGain), 80);
+    setTimeout(() => this._playSoftNote(880.0, 0.04, 0.55, this.masterGain), 160);
+  }
+
   playSeaGlassPing(proximity = 0.5) {
     if (!this.enabled) return;
     this.unlock();

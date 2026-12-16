@@ -80,7 +80,7 @@
       backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
     }
     .t-frameless {
-      text-align: center; max-width: 640px; padding: 0 24px; color: #faf5ec;
+      text-align: center; max-width: 680px; padding: 0 24px; color: #faf5ec;
       display: flex; flex-direction: column; align-items: center;
     }
     .t-frameless .t-logo-svg { width: 58px; height: 58px; filter: drop-shadow(0 4px 18px rgba(245, 196, 67, 0.35)); }
@@ -90,8 +90,27 @@
       color: #fdf8ef; text-shadow: 0 4px 28px rgba(8, 12, 16, 0.65);
     }
     .t-subtitle {
-      margin: 12px 0 22px; font-size: clamp(0.72rem, 1.5vw, 0.84rem); letter-spacing: 0.16em;
+      margin: 12px 0 22px; font-size: clamp(0.72rem, 1.5vw, 0.84rem); letter-spacing: 0.15em;
       text-transform: uppercase; color: rgba(246, 232, 208, 0.84); text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    }
+    .t-landing-credit {
+      position: absolute; bottom: max(20px, env(safe-area-inset-bottom, 16px)); left: 0; right: 0;
+      text-align: center; padding: 0 20px; box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px;
+      color: rgba(246, 241, 233, 0.58); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+    }
+    .t-landing-credit a {
+      color: rgba(246, 241, 233, 0.84); text-decoration: none;
+      border-bottom: 1px solid rgba(229, 194, 135, 0.42);
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+    .t-landing-credit a:hover {
+      color: #fdf8ef; border-bottom-color: #E5C287;
+    }
+    @media (max-height: 540px) {
+      .t-landing-backdrop { overflow-y: auto; flex-direction: column; padding: 24px 0; }
+      .t-landing-credit { position: relative; bottom: auto; margin-top: 24px; }
     }
     .t-mission {
       margin: 0 auto 32px; max-width: 490px; font-size: clamp(0.88rem, 1.8vw, 0.98rem); line-height: 1.65;
@@ -481,6 +500,10 @@
     .mobile .t-mob-icon-btn { display: inline-flex; }
     .mobile .t-hud-left .t-pill { font-size: 11px; padding: 5px 10px; }
     @media (max-width: 768px) {
+      .t-title {
+        font-size: clamp(2.1rem, 9.5vw, 2.8rem); letter-spacing: 0.24em; padding-left: 0.24em; text-indent: 0;
+      }
+      .t-landing-credit { font-size: 11px; }
       .t-note-card {
         left: 16px; right: 16px; width: auto; max-width: 420px; margin: 0 auto;
         bottom: 146px; padding: 12px 14px; box-sizing: border-box;
@@ -505,6 +528,121 @@
     .mobile .t-music-toggle-fab { display: none; }
     .mobile .t-music-player.is-collapsed .t-music-body { display: none; }
     .mobile .t-pause-card { max-height: 86vh; overflow-y: auto; padding: 22px 20px; }
+
+    /* Offshore Boat Fishing UI */
+    #t-fish-veil {
+      position: fixed; inset: 0; background: rgba(20, 18, 16, 0.92);
+      opacity: 0; pointer-events: none; z-index: 48;
+    }
+    .t-fish-hud {
+      position: fixed; inset: 0; pointer-events: none; z-index: 26; display: none;
+    }
+    .t-fish-hud.is-active { display: block; }
+    .t-fish-top-left {
+      position: fixed; top: 14px; left: 14px; z-index: 36; display: none; align-items: center; gap: 8px;
+      pointer-events: auto;
+    }
+    .t-fish-top-left.is-active { display: flex; }
+    .t-fish-journal-pill { cursor: pointer; }
+    .t-fish-help-btn {
+      width: 30px; height: 30px; padding: 0; justify-content: center; font-weight: 600; cursor: pointer;
+    }
+    .t-fish-kbd {
+      font-size: 10px; opacity: 0.68; padding: 1px 5px; border-radius: 4px;
+      border: 1px solid rgba(255, 238, 210, 0.24); background: rgba(255, 255, 255, 0.06);
+    }
+    .mobile .t-fish-kbd { display: none; }
+    .t-fish-end-btn {
+      border-color: rgba(229, 194, 135, 0.45); background: rgba(24, 21, 18, 0.72);
+      display: none;
+    }
+    .t-fish-end-btn.is-active { display: inline-flex; }
+    .t-fish-center-bottom {
+      position: fixed; bottom: max(26px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none;
+      max-width: calc(100vw - 32px);
+    }
+    .t-fish-prompt {
+      padding: 8px 18px; border-radius: 999px; text-align: center;
+      background: rgba(24, 21, 18, 0.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(246, 232, 208, 0.18); color: #fdf8ef;
+      font-size: 13px; letter-spacing: 0.02em; box-shadow: 0 4px 18px rgba(0,0,0,0.35);
+    }
+    .t-fish-aim-track {
+      width: 170px; height: 7px; border-radius: 999px; overflow: hidden;
+      background: rgba(24, 21, 18, 0.68); border: 1px solid rgba(246, 232, 208, 0.22);
+      display: none;
+    }
+    .t-fish-aim-track.is-visible { display: block; }
+    .t-fish-aim-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #E5C287, #f5c443);
+      transition: width 40ms linear;
+    }
+    .t-fish-ring-wrap {
+      width: 82px; height: 82px; display: none; align-items: center; justify-content: center;
+      background: rgba(24, 21, 18, 0.56); border-radius: 50%;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(246, 232, 208, 0.16);
+    }
+    .t-fish-ring-wrap.is-visible { display: flex; }
+    .t-fish-mob-btn {
+      pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none;
+      display: none; min-width: 168px; min-height: 48px; padding: 12px 26px; border-radius: 999px;
+      background: rgba(232, 198, 138, 0.26); border: 1.5px solid rgba(246, 232, 208, 0.52);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      color: #fdf8ef; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 600;
+      letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.38);
+    }
+    .mobile .t-fish-mob-btn { display: inline-flex; align-items: center; justify-content: center; }
+    .t-fish-mob-btn.is-danger {
+      background: rgba(239, 68, 68, 0.34); border-color: rgba(252, 165, 165, 0.8);
+    }
+    .t-catch-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      text-align: left; margin-bottom: 14px;
+    }
+    .t-catch-sci {
+      font-style: italic; font-size: 0.84rem; color: rgba(229, 194, 135, 0.85); margin: 2px 0 0;
+    }
+    .t-catch-medallion {
+      flex: 0 0 auto; width: 132px; height: 76px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center; padding: 4px 6px; box-sizing: border-box;
+      background: radial-gradient(circle at 50% 50%, rgba(88, 213, 179, 0.14), rgba(24, 21, 18, 0.45));
+      border: 1px solid rgba(246, 232, 208, 0.16);
+    }
+    .t-catch-medallion svg { width: 100%; height: 100%; }
+    .t-tip-fish-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 18px;
+    }
+    .t-tip-fish-chip {
+      padding: 6px 6px 8px; border-radius: 10px; text-align: center;
+      background: rgba(255, 250, 242, 0.05); border: 1px solid rgba(246, 232, 208, 0.12);
+    }
+    .t-tip-fish-chip svg { width: 68px; height: 36px; display: block; margin: 0 auto 3px; }
+    .t-tip-fish-chip span { font-size: 0.74rem; color: rgba(246, 232, 208, 0.86); font-weight: 500; }
+    .t-journal-list {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; text-align: left; margin: 14px 0 4px;
+    }
+    @media (max-width: 600px) {
+      .t-journal-list { grid-template-columns: 1fr; }
+      .t-catch-medallion { width: 108px; height: 64px; }
+    }
+    .t-journal-item {
+      padding: 11px 13px; border-radius: 12px;
+      background: rgba(255, 250, 242, 0.05); border: 1px solid rgba(246, 232, 208, 0.12);
+    }
+    .t-journal-item.is-locked { opacity: 0.65; }
+    .t-journal-art { width: 92px; height: 48px; margin: 2px 0 6px; }
+    .t-journal-art svg { width: 100%; height: 100%; }
+    .t-journal-item.is-locked .t-journal-art svg { filter: brightness(0) opacity(0.35); }
+    .t-journal-head {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 2px;
+    }
+    .t-journal-name { font-weight: 600; font-size: 0.92rem; color: #f6e8d0; }
+    .t-journal-diff { font-size: 0.7rem; color: #E5C287; text-transform: uppercase; letter-spacing: 0.08em; }
+    .t-journal-sci { font-style: italic; font-size: 0.76rem; color: rgba(229, 194, 135, 0.78); margin: 0 0 5px; }
+    .t-journal-fact { font-size: 0.78rem; line-height: 1.46; color: rgba(246, 241, 233, 0.8); margin: 0; }
   </style>
 </head>
 <body>

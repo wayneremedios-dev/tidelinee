@@ -31,6 +31,7 @@ import { AmbientAudio } from './tidelinee/ambientAudio.js';
 import { MIRAMAR, miramarShoreX } from './tidelinee/miramarLayout.js';
 import { PlayerController } from './tidelinee/playerController.js';
 import { createUIOverlay } from './tidelinee/uiOverlay.js';
+import { createFishingGame } from './tidelinee/fishingGame.js';
 
 const REFLECT_LAYER = 1;
 
@@ -427,6 +428,15 @@ function renderFrame(dt) {
 
   // latest water heights (1-3 frames old) drive the camera test and the floaters
   if (query.resultCount > 0) camWater = query.result[0];
+  if ((fishingGame?.isActive() || fishingGame?.isTransitioning()) && query.resultCount >= 6) {
+    fishingGame.setWaveHeights(
+      query.result[4],
+      query.result[8],
+      query.result[12],
+      query.result[16],
+      query.result[20],
+    );
+  }
   floaters.ingest(query, 1);
   floaters.step(dt);
   timer.begin('floatShadow');
@@ -441,6 +451,18 @@ function renderFrame(dt) {
   envProps.update(elapsed, player.pos, dt);
   beachInteractables.update(dt, player.pos, player.moveVel, elapsed, camWater);
   sandFootprints.update(player.pos, player.moveVel, elapsed);
+  fishingGame?.update(dt, elapsed);
+
+  if (fishingGame?.isActive()) {
+    if (mobile && player.lookMode === 'arrows' && (player.arrowLook.x !== 0 || player.arrowLook.y !== 0)) {
+      fishingGame.lookDelta(-player.arrowLook.x * 1.2 * dt, player.arrowLook.y * 0.85 * dt);
+    }
+    if (!mobile && !player.locked && !uiOverlay?.isMenuOpen()) {
+      const panLeft = player.keys.has('KeyA') || player.keys.has('ArrowLeft') ? 1 : 0;
+      const panRight = player.keys.has('KeyD') || player.keys.has('ArrowRight') ? 1 : 0;
+      if (panLeft || panRight) fishingGame.lookDelta((panLeft - panRight) * 1.15 * dt, 0);
+    }
+  }
 
   if (viewfinderActive) {
     const vf = MIRAMAR.viewfinder;
@@ -470,7 +492,7 @@ function renderFrame(dt) {
   }
 
   activeInteractable = null;
-  if (!zenMode.active && !viewfinderActive && !ui.debugCamera && !uiOverlay?.isMenuOpen() && !uiOverlay?.isGuideOpen()) {
+  if (!zenMode.active && !viewfinderActive && !fishingGame?.isActive() && !fishingGame?.isTransitioning() && !ui.debugCamera && !uiOverlay?.isMenuOpen() && !uiOverlay?.isGuideOpen()) {
     const nearSignboard = (!hoveredLitter && !hoveredGlass)
       && Math.hypot(player.pos.x - MIRAMAR.signboard.x, player.pos.z - MIRAMAR.signboard.z) < 4.5;
 
@@ -487,9 +509,11 @@ function renderFrame(dt) {
       }
     }
 
-    const nearPebbles = (!hoveredLitter && !hoveredGlass && !nearSignboard && !nearViewfinder)
+    const nearCanoe = (!hoveredLitter && !hoveredGlass && !nearSignboard && !nearViewfinder)
+      && Math.hypot(player.pos.x - MIRAMAR.canoe.x, player.pos.z - MIRAMAR.canoe.z) < 4.2;
+    const nearPebbles = (!hoveredLitter && !hoveredGlass && !nearSignboard && !nearViewfinder && !nearCanoe)
       && beachInteractables.isLookingAtPebbles(camera);
-    const nearbySeat = (!hoveredLitter && !hoveredGlass && !nearSignboard && !nearViewfinder && !nearPebbles)
+    const nearbySeat = (!hoveredLitter && !hoveredGlass && !nearSignboard && !nearViewfinder && !nearCanoe && !nearPebbles)
       ? zenMode.findNearbySeat(player.pos) : null;
 
     if (hoveredLitter) {
@@ -500,6 +524,8 @@ function renderFrame(dt) {
       activeInteractable = { type: 'viewfinder', prompt: 'Press E or Click to look through viewfinder', mobileLabel: 'Viewfinder' };
     } else if (nearSignboard) {
       activeInteractable = { type: 'signboard', prompt: 'Press E or Click to read beach guide', mobileLabel: 'Read Sign' };
+    } else if (nearCanoe) {
+      activeInteractable = { type: 'fishing_boat', prompt: 'Press E or Click to go fishing', mobileLabel: 'Go Fishing' };
     } else if (nearPebbles) {
       activeInteractable = { type: 'pebbles', prompt: 'Press F or Click to skip a stone', mobileLabel: 'Skip Stone' };
     } else if (nearbySeat) {
@@ -516,7 +542,10 @@ function renderFrame(dt) {
     uiOverlay?.setMobileContext({ exitLabel: 'Stand Up' });
   } else {
     uiOverlay?.updateZenUI(null);
-    if (viewfinderActive) {
+    if (fishingGame?.isActive() || fishingGame?.isTransitioning()) {
+      uiOverlay?.setPrompt(null);
+      uiOverlay?.setMobileContext({ isFishing: true });
+    } else if (viewfinderActive) {
       uiOverlay?.setPrompt(null);
       uiOverlay?.setMobileContext({ primaryLabel: null, canSkip: false, isSwimming: false, exitLabel: 'Exit Viewfinder' });
     } else if (activeInteractable) {
@@ -525,7 +554,7 @@ function renderFrame(dt) {
     } else {
       uiOverlay?.setPrompt(null);
     }
-    if (!viewfinderActive) {
+    if (!viewfinderActive && !fishingGame?.isActive() && !fishingGame?.isTransitioning()) {
       const s = player.currentSurface;
       const onBeach = s === 'dry_sand' || s === 'wet_sand' || s === 'shallow_water';
       const facingSea = -Math.sin(player.yaw) > -0.2;
@@ -546,7 +575,10 @@ function renderFrame(dt) {
   surface.update(camera, elapsed % 3600);
   spray.update();
   timer.begin('query');
-  const pts = floaters.collectPoints([camera.position]);
+  const extraQueryPts = (fishingGame?.isActive() || fishingGame?.isTransitioning())
+    ? fishingGame.getWaterQueryPoints()
+    : [];
+  const pts = floaters.collectPoints([camera.position, ...extraQueryPts]);
   query.submit(pts, floaters.count, floaters.layout, elapsed);
 
   const camY = camera.position.y;
@@ -725,7 +757,7 @@ function tick(now) {
   if (ui.debugCamera) {
     controls.update();
     clampCamera();
-  } else if (!zenMode.active && !viewfinderActive) {
+  } else if (!zenMode.active && !viewfinderActive && !fishingGame?.isActive() && !fishingGame?.isTransitioning()) {
     player.update(dt, camWater);
   }
   renderFrame(dt);
@@ -774,7 +806,11 @@ function setDebugVisible(v) {
 }
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyH' && !e.repeat) {
-    setDebugVisible(!debugVisible);
+    if (fishingGame?.isActive()) {
+      uiOverlay?.toggleFishingTip();
+    } else {
+      setDebugVisible(!debugVisible);
+    }
   }
 });
 
@@ -796,7 +832,12 @@ function applyQualityPreset(name) {
 }
 
 let lastGlassPing = -10;
+let fishingGame = null;
 let viewfinderActive = false;
+let lockCastGuardUntil = 0;
+function isDeliberateModalOpen() {
+  return Boolean(uiOverlay?.isMenuOpen() || uiOverlay?.isGuideOpen() || fishingGame?.isTransitioning());
+}
 let vfYaw = MIRAMAR.viewfinder.yaw;
 let vfPitch = 0.02;
 let activeInteractable = null;
@@ -832,6 +873,10 @@ function exitViewfinder() {
 
 document.addEventListener('mousemove', (e) => {
   if (document.pointerLockElement !== renderer.domElement) return;
+  if (fishingGame?.isActive()) {
+    fishingGame.lookDelta(-e.movementX * 0.0021, -e.movementY * 0.0021);
+    return;
+  }
   if (zenMode.active) {
     zenMode.lookDelta(-e.movementX * 0.0021, -e.movementY * 0.0021);
     return;
@@ -841,26 +886,30 @@ document.addEventListener('mousemove', (e) => {
   vfPitch = THREE.MathUtils.clamp(vfPitch - e.movementY * 0.00075, -0.25, 0.35);
 });
 
-// Standard intuitive touch-drag panning inside Viewfinder & Zen Mode
+// Standard intuitive touch-drag panning inside Viewfinder, Zen Mode & Fishing
 let vfTouchId = null;
 let vfTouchLast = { x: 0, y: 0 };
 if (mobile) {
   renderer.domElement.addEventListener('touchstart', (e) => {
-    if ((!viewfinderActive && !(zenMode.active && player.lookMode === 'touch')) || vfTouchId !== null) return;
+    const touchLookOk = viewfinderActive || ((zenMode.active || fishingGame?.isActive()) && player.lookMode === 'touch');
+    if (!touchLookOk || vfTouchId !== null) return;
     const t = e.changedTouches[0];
     vfTouchId = t.identifier;
     vfTouchLast.x = t.clientX;
     vfTouchLast.y = t.clientY;
   }, { passive: true });
   renderer.domElement.addEventListener('touchmove', (e) => {
-    if ((!viewfinderActive && !(zenMode.active && player.lookMode === 'touch')) || vfTouchId === null) return;
+    const touchLookOk = viewfinderActive || ((zenMode.active || fishingGame?.isActive()) && player.lookMode === 'touch');
+    if (!touchLookOk || vfTouchId === null) return;
     for (const t of e.changedTouches) {
       if (t.identifier === vfTouchId) {
         const dx = t.clientX - vfTouchLast.x;
         const dy = t.clientY - vfTouchLast.y;
         vfTouchLast.x = t.clientX;
         vfTouchLast.y = t.clientY;
-        if (zenMode.active) {
+        if (fishingGame?.isActive()) {
+          fishingGame.lookDelta(-dx * 0.0038, -dy * 0.0022);
+        } else if (zenMode.active) {
           zenMode.lookDelta(-dx * 0.0038, -dy * 0.0022);
         } else {
           vfYaw = THREE.MathUtils.clamp(vfYaw - dx * 0.0014, -Math.PI * 0.92, -Math.PI * 0.08);
@@ -899,12 +948,18 @@ const player = new PlayerController(camera, renderer.domElement, {
     uiOverlay?.showLanding(true);
   },
   onLockChange: (locked) => {
-    if (!ui.debugCamera && !mobile && !zenMode.active && !uiOverlay?.isGuideOpen()) {
+    if (locked) {
+      lockCastGuardUntil = performance.now() + 200;
+    }
+    if (!ui.debugCamera && !mobile && !zenMode.active) {
       if (viewfinderActive && !locked) {
         exitViewfinder();
       }
-      if (locked) uiOverlay?.hideLanding();
-      else uiOverlay?.showLanding(true);
+      if (locked) {
+        uiOverlay?.hideLanding();
+      } else if (!isDeliberateModalOpen() && !fishingGame?.isActive()) {
+        uiOverlay?.showLanding(true);
+      }
     }
   },
 });
@@ -964,6 +1019,9 @@ function handleInteract() {
     case 'signboard':
       uiOverlay.openBeachGuide();
       return true;
+    case 'fishing_boat':
+      uiOverlay.openFishingConfirm();
+      return true;
     case 'viewfinder':
       return enterViewfinder();
     case 'pebbles':
@@ -987,8 +1045,12 @@ window.addEventListener('keydown', (e) => {
     triggerStoneSkip();
   } else if (e.code === 'KeyX') {
     uiOverlay?.dismissNote();
-  } else if (e.code === 'KeyR' && !zenMode.active && !viewfinderActive) {
+  } else if (e.code === 'KeyR' && !zenMode.active && !viewfinderActive && !fishingGame?.isActive()) {
     player.resetToSpawn();
+  } else if (e.code === 'KeyJ' && fishingGame?.isActive()) {
+    uiOverlay?.toggleFishingJournal(fishingGame.getCaughtIds(), fishingGame.getBestWeights());
+  } else if (e.code === 'KeyQ' && fishingGame?.isActive()) {
+    fishingGame.startExit();
   } else if (e.code === 'KeyK') {
     const playing = ambientAudio.toggleMusic();
     uiOverlay?.setMusicState(playing);
@@ -996,6 +1058,10 @@ window.addEventListener('keydown', (e) => {
     const track = ambientAudio.nextTrack();
     uiOverlay?.setMusicState(true, track);
   } else if (e.code === 'KeyB' && !viewfinderActive) {
+    if (fishingGame?.isActive() || fishingGame?.isTransitioning()) {
+      uiOverlay?.showSkipToast('End fishing to meditate on shore', 2500);
+      return;
+    }
     if (zenMode.active) {
       zenMode.exit(player);
       player.engage();
@@ -1022,7 +1088,8 @@ uiOverlay = createUIOverlay({
       controls.enabled = false;
       player.setEnabled(true);
     }
-    player.engage();
+    if (fishingGame?.isActive()) player.lockPointer();
+    else player.engage();
   },
   onQualityChange: (preset) => applyQualityPreset(preset),
   onLookModeChange: (mode) => player.setLookMode(mode),
@@ -1066,10 +1133,47 @@ uiOverlay = createUIOverlay({
     player.setMobileHudVisible(false);
     uiOverlay.showLanding(true);
   },
+  onFishingStart: () => fishingGame?.startEnter(),
+  onFishingEnd: () => fishingGame?.startExit(),
+  onFishingActionDown: () => fishingGame?.handlePointerDown(),
+  onFishingActionUp: () => fishingGame?.handlePointerUp(),
+  onFishingRelease: () => fishingGame?.releaseCatch(),
+});
+
+fishingGame = createFishingGame({
+  scene,
+  camera,
+  patchProp: terrain.patchProp,
+  ambientAudio,
+  uiOverlay,
+  player,
+  cleanup,
+  mobile,
+  onShoreExitReady: () => {
+    player.setMobileHudVisible(mobile);
+  },
+});
+
+renderer.domElement.addEventListener('mousedown', (e) => {
+  if (e.button !== 0 || mobile || ui.debugCamera || uiOverlay.isMenuOpen()) return;
+  if (fishingGame?.isActive()) {
+    ambientAudio.unlock();
+    if (!player.locked) player.lockPointer();
+    if (performance.now() >= lockCastGuardUntil) {
+      fishingGame.handlePointerDown();
+    }
+  }
+});
+window.addEventListener('mouseup', (e) => {
+  if (e.button !== 0 || mobile) return;
+  if (fishingGame?.isActive()) {
+    fishingGame.handlePointerUp();
+  }
 });
 
 renderer.domElement.addEventListener('click', () => {
   ambientAudio.unlock();
+  if (fishingGame?.isActive() || fishingGame?.isTransitioning()) return;
   if (!ui.debugCamera && !mobile && !debugVisible && !uiOverlay.isMenuOpen()) {
     if (handleInteract()) return;
     if (!player.locked && !zenMode.active) player.engage();

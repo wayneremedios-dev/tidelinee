@@ -247,10 +247,24 @@ export function createCleanupSystem({ patchProp }) {
     }
   }
 
+  function collectBonus() {
+    if (collectedCount < GOAL) {
+      collectedCount++;
+      if (collectedCount >= GOAL && !completed) {
+        completed = true;
+        for (const rem of items) {
+          if (!rem.collected) rem.dissolveT = 0;
+        }
+      }
+    }
+    return { collected: collectedCount, total: GOAL, completed };
+  }
+
   return {
     group,
     update,
     collectHovered,
+    collectBonus,
     reset,
     getProgress: () => ({ collected: collectedCount, total: GOAL }),
   };

@@ -30,21 +30,96 @@ function makeSeagrassClumpGeometry() {
   return merged;
 }
 
-function makeFishGeometry() {
-  const body = new THREE.SphereGeometry(0.08, 8, 6);
-  body.scale(0.55, 0.9, 2.4);
-  const tail = new THREE.ConeGeometry(0.075, 0.14, 4);
-  tail.rotateX(Math.PI / 2);
-  tail.scale(0.35, 1.0, 1.0);
-  tail.translate(0, 0, 0.22);
-  const merged = mergeGeometries([body, tail], false);
+// Bangda (Indian Mackerel): streamlined torpedo body + dorsal fin + forked tail
+function makeBangdaGeometry() {
+  const body = new THREE.SphereGeometry(0.085, 8, 6);
+  body.scale(0.55, 0.92, 2.5);
+  const dorsal = new THREE.ConeGeometry(0.04, 0.11, 4);
+  dorsal.scale(0.3, 1.0, 1.4);
+  dorsal.rotateX(0.3);
+  dorsal.translate(0, 0.08, 0.02);
+  const upperFork = new THREE.ConeGeometry(0.05, 0.14, 4);
+  upperFork.rotateX(Math.PI * 0.65);
+  upperFork.scale(0.28, 1.0, 1.0);
+  upperFork.translate(0, 0.04, 0.24);
+  const lowerFork = new THREE.ConeGeometry(0.05, 0.14, 4);
+  lowerFork.rotateX(Math.PI * 0.35);
+  lowerFork.scale(0.28, 1.0, 1.0);
+  lowerFork.translate(0, -0.04, 0.24);
+  const merged = mergeGeometries([body, dorsal, upperFork, lowerFork], false);
   body.dispose();
-  tail.dispose();
+  dorsal.dispose();
+  upperFork.dispose();
+  lowerFork.dispose();
+  merged.rotateY(Math.PI);
   merged.computeVertexNormals();
   return merged;
 }
 
-// Elongated sleek Goan Surmai / Kingfish with forked tail (~1.3m base length)
+// Tarle (Indian Oil Sardine): slender silvery-blue body + forked tail
+function makeTarleGeometry() {
+  const body = new THREE.SphereGeometry(0.068, 8, 6);
+  body.scale(0.45, 0.78, 2.75);
+  const tail = new THREE.ConeGeometry(0.065, 0.13, 4);
+  tail.rotateX(Math.PI / 2);
+  tail.scale(0.28, 1.0, 1.0);
+  tail.translate(0, 0, 0.22);
+  const merged = mergeGeometries([body, tail], false);
+  body.dispose();
+  tail.dispose();
+  merged.rotateY(Math.PI);
+  merged.computeVertexNormals();
+  return merged;
+}
+
+// Paplet (Silver Pomfret): compressed diamond-shaped body + tall sweeping dorsal/anal fins
+function makePapletGeometry() {
+  const body = new THREE.SphereGeometry(0.16, 10, 8);
+  body.scale(0.28, 1.35, 1.45);
+  const dorsal = new THREE.ConeGeometry(0.07, 0.22, 4);
+  dorsal.scale(0.22, 1.0, 1.2);
+  dorsal.rotateX(0.45);
+  dorsal.translate(0, 0.21, 0.04);
+  const anal = new THREE.ConeGeometry(0.07, 0.22, 4);
+  anal.scale(0.22, 1.0, 1.2);
+  anal.rotateX(Math.PI - 0.45);
+  anal.translate(0, -0.21, 0.04);
+  const tail = new THREE.ConeGeometry(0.11, 0.18, 4);
+  tail.rotateX(Math.PI / 2);
+  tail.scale(0.22, 1.0, 1.0);
+  tail.translate(0, 0, 0.27);
+  const merged = mergeGeometries([body, dorsal, anal, tail], false);
+  body.dispose();
+  dorsal.dispose();
+  anal.dispose();
+  tail.dispose();
+  merged.rotateY(Math.PI);
+  merged.computeVertexNormals();
+  return merged;
+}
+
+// Chonak (Goan Barramundi / Giant Sea Perch): broader coastal perch with dorsal ridge & paddle tail
+function makeChonakGeometry() {
+  const body = new THREE.SphereGeometry(0.18, 10, 8);
+  body.scale(0.68, 1.05, 2.95);
+  const dorsal = new THREE.ConeGeometry(0.08, 0.18, 4);
+  dorsal.scale(0.3, 1.0, 1.8);
+  dorsal.rotateX(0.25);
+  dorsal.translate(0, 0.19, 0.02);
+  const tail = new THREE.ConeGeometry(0.14, 0.24, 4);
+  tail.rotateX(Math.PI / 2);
+  tail.scale(0.28, 1.0, 1.0);
+  tail.translate(0, 0, 0.56);
+  const merged = mergeGeometries([body, dorsal, tail], false);
+  body.dispose();
+  dorsal.dispose();
+  tail.dispose();
+  merged.rotateY(Math.PI);
+  merged.computeVertexNormals();
+  return merged;
+}
+
+// Elongated sleek Goan Visvon / Surmai (Kingfish) with crescent forked tail (~1.3m base length)
 function makeSurmaiGeometry() {
   const body = new THREE.SphereGeometry(0.14, 10, 8);
   body.scale(0.52, 0.85, 4.4);
@@ -60,6 +135,7 @@ function makeSurmaiGeometry() {
   body.dispose();
   upperFork.dispose();
   lowerFork.dispose();
+  merged.rotateY(Math.PI);
   merged.computeVertexNormals();
   return merged;
 }
@@ -211,9 +287,9 @@ export function createUnderwaterLife({ patchProp }) {
   });
   patchProp(fishMat);
 
-  // Variety A: Mid-depth Mackerel / Snappers (45 fish, groundY <= -3.0m)
+  // Variety A: Mid-depth Bangda (Indian Mackerel) schools (45 fish, groundY <= -3.0m)
   const fishCount = 45;
-  const fishMesh = new THREE.InstancedMesh(makeFishGeometry(), fishMat, fishCount);
+  const fishMesh = new THREE.InstancedMesh(makeBangdaGeometry(), fishMat, fishCount);
   fishMesh.castShadow = false;
 
   const schoolCenters = [
@@ -231,36 +307,75 @@ export function createUnderwaterLife({ patchProp }) {
       yOffset: (rand() - 0.5) * 0.5,
       scale: 0.85 + rand() * 0.55,
     });
-    col.setHex(i % 4 === 0 ? 0xd9b86c : 0xa8c2cf);
+    col.setHex(i % 3 === 0 ? 0x4e7d8f : i % 3 === 1 ? 0x6494a6 : 0x7aa7b8);
     fishMesh.setColorAt(i, col);
   }
   if (fishMesh.instanceColor) fishMesh.instanceColor.needsUpdate = true;
   group.add(fishMesh);
 
-  // Variety B: 6 Larger, Longer, Slower Solitary Fish (Surmai / Kingfish, groundY <= -4.0m)
-  const surmaiCount = 6;
+  // Variety A2: Graceful mid-depth Paplet (Silver Pomfret) group (8 fish, groundY <= -3.0m)
+  const papletCount = 8;
+  const papletMesh = new THREE.InstancedMesh(makePapletGeometry(), fishMat, papletCount);
+  papletMesh.castShadow = false;
+  const papletSchool = { cx: miramarShoreX(-54) + 52, cz: -54, y: -2.4, r: 9.5, speed: 0.2 };
+  const papletData = Array.from({ length: papletCount }, (_, i) => {
+    col.setHex(i % 2 === 0 ? 0xd9e3eb : 0xc6d3de);
+    papletMesh.setColorAt(i, col);
+    return {
+      angleOffset: (i / papletCount) * Math.PI * 2 + (rand() - 0.5) * 0.3,
+      radOffset: (rand() - 0.5) * 2.4,
+      yOffset: (rand() - 0.5) * 0.6,
+      scale: 0.9 + rand() * 0.35,
+    };
+  });
+  if (papletMesh.instanceColor) papletMesh.instanceColor.needsUpdate = true;
+  group.add(papletMesh);
+
+  // Variety B: 4 Solitary Visvon / Surmai (Kingfish, groundY <= -4.0m)
+  const surmaiCount = 4;
   const surmaiMesh = new THREE.InstancedMesh(makeSurmaiGeometry(), fishMat, surmaiCount);
   surmaiMesh.castShadow = false;
   const surmaiData = Array.from({ length: surmaiCount }, (_, i) => {
-    col.setHex(i % 2 === 0 ? 0x6f94a8 : 0x5c7d6b);
+    col.setHex(i % 2 === 0 ? 0x49718a : 0x5d859c);
     surmaiMesh.setColorAt(i, col);
     return {
-      cx: miramarShoreX(-25 - i * 13) + 64 + (i % 2) * 12,
-      cz: -25 - i * 13,
+      cx: miramarShoreX(-26 - i * 18) + 64 + (i % 2) * 12,
+      cz: -26 - i * 18,
       rx: 14 + (i % 3) * 4,
       rz: 18 + (i % 2) * 6,
-      depthY: -2.6 - (i % 3) * 1.3, // -2.6m to -5.2m
+      depthY: -2.6 - (i % 3) * 1.3,
       speed: (i % 2 === 0 ? 1 : -1) * (0.085 + (i % 3) * 0.018),
-      phase: i * 1.3,
-      scale: 0.95 + (i % 3) * 0.16, // ~1.1m - 1.55m long
+      phase: i * 1.5,
+      scale: 0.95 + (i % 3) * 0.16,
     };
   });
   if (surmaiMesh.instanceColor) surmaiMesh.instanceColor.needsUpdate = true;
   group.add(surmaiMesh);
 
-  // Variety C: 3 Dense Schools of Tiny Baitfish / Sardines (120 tiny fish, groundY <= -4.0m)
+  // Variety B2: 3 Solitary Chonak (Barramundi / Giant Sea Perch) near deep mossy boulders
+  const chonakCount = 3;
+  const chonakMesh = new THREE.InstancedMesh(makeChonakGeometry(), fishMat, chonakCount);
+  chonakMesh.castShadow = false;
+  const chonakData = Array.from({ length: chonakCount }, (_, i) => {
+    col.setHex(i % 2 === 0 ? 0x948a78 : 0x7d7465);
+    chonakMesh.setColorAt(i, col);
+    return {
+      cx: miramarShoreX(-34 - i * 24) + 58 + (i % 2) * 10,
+      cz: -34 - i * 24,
+      rx: 11 + i * 2,
+      rz: 14 + i * 3,
+      depthY: -3.4 - (i % 2) * 0.9,
+      speed: (i % 2 === 0 ? -1 : 1) * 0.068,
+      phase: i * 2.1,
+      scale: 0.95 + i * 0.14,
+    };
+  });
+  if (chonakMesh.instanceColor) chonakMesh.instanceColor.needsUpdate = true;
+  group.add(chonakMesh);
+
+  // Variety C: 3 Dense Schools of Tarle (Indian Oil Sardines, 120 tiny fish, groundY <= -4.0m)
   const sardineCount = 120;
-  const sardineMesh = new THREE.InstancedMesh(makeFishGeometry(), fishMat, sardineCount);
+  const sardineMesh = new THREE.InstancedMesh(makeTarleGeometry(), fishMat, sardineCount);
   sardineMesh.castShadow = false;
   const sardineSchools = [
     { cx: miramarShoreX(-38) + 58, cz: -38, y: -2.9, r: 7.5, speed: 0.24 },
@@ -268,14 +383,14 @@ export function createUnderwaterLife({ patchProp }) {
     { cx: miramarShoreX(-84) + 62, cz: -84, y: -3.1, r: 7.0, speed: 0.26 },
   ];
   const sardineData = Array.from({ length: sardineCount }, (_, i) => {
-    col.setHex(0xc8dce6);
+    col.setHex(i % 2 === 0 ? 0xc2d9e6 : 0xa5c3d4);
     sardineMesh.setColorAt(i, col);
     return {
       school: sardineSchools[i % sardineSchools.length],
       angleOffset: (i / 40) * Math.PI * 2 + (rand() - 0.5) * 0.22,
       radOffset: (rand() - 0.5) * 1.9,
       yOffset: (rand() - 0.5) * 0.9,
-      scale: 0.42 + rand() * 0.14, // ~0.16m - 0.22m tiny baitfish
+      scale: 0.44 + rand() * 0.14,
     };
   });
   if (sardineMesh.instanceColor) sardineMesh.instanceColor.needsUpdate = true;
@@ -385,7 +500,23 @@ export function createUnderwaterLife({ patchProp }) {
     }
     fishMesh.instanceMatrix.needsUpdate = true;
 
-    // Update Variety B: Larger, slower solitary Surmai / Kingfish
+    // Update Variety A2: Mid-depth Paplet (Silver Pomfret)
+    for (let i = 0; i < papletCount; i++) {
+      const pf = papletData[i];
+      const a = elapsed * papletSchool.speed + pf.angleOffset;
+      const r = papletSchool.r + pf.radOffset;
+      const fx = Math.max(miramarShoreX(papletSchool.cz) + 42, papletSchool.cx + Math.cos(a) * r);
+      const fz = papletSchool.cz + Math.sin(a) * r;
+      const gy = miramarHeight(fx, fz);
+      const fy = Math.min(-1.3, Math.max(gy + 0.65, papletSchool.y + pf.yOffset + Math.sin(elapsed * 1.2 + i) * 0.22));
+      eu.set(0, -a + Math.sin(elapsed * 6 + i) * 0.06, 0);
+      sc.setScalar(pf.scale);
+      m4.compose(new THREE.Vector3(fx, fy, fz), qt.setFromEuler(eu), sc);
+      papletMesh.setMatrixAt(i, m4);
+    }
+    papletMesh.instanceMatrix.needsUpdate = true;
+
+    // Update Variety B: Larger, slower solitary Visvon / Surmai (Kingfish)
     for (let i = 0; i < surmaiCount; i++) {
       const sd = surmaiData[i];
       const a = elapsed * sd.speed + sd.phase;
@@ -395,12 +526,29 @@ export function createUnderwaterLife({ patchProp }) {
       const sy = Math.min(-1.6, Math.max(gy + 0.8, sd.depthY + Math.sin(elapsed * 0.7 + i) * 0.35));
       const dx = -Math.sin(a) * sd.rx * sd.speed;
       const dz = Math.cos(a) * sd.rz * sd.speed;
-      eu.set(0, Math.atan2(-dx, -dz) + Math.sin(elapsed * 4.5 + i) * 0.04, 0);
+      eu.set(0, Math.atan2(dx, dz) + Math.sin(elapsed * 4.5 + i) * 0.04, 0);
       sc.setScalar(sd.scale);
       m4.compose(new THREE.Vector3(sx, sy, sz), qt.setFromEuler(eu), sc);
       surmaiMesh.setMatrixAt(i, m4);
     }
     surmaiMesh.instanceMatrix.needsUpdate = true;
+
+    // Update Variety B2: Solitary Chonak near deep mossy boulders
+    for (let i = 0; i < chonakCount; i++) {
+      const cd = chonakData[i];
+      const a = elapsed * cd.speed + cd.phase;
+      const cx = Math.max(miramarShoreX(cd.cz) + 44, cd.cx + Math.cos(a) * cd.rx);
+      const cz = cd.cz + Math.sin(a) * cd.rz;
+      const gy = miramarHeight(cx, cz);
+      const cy = Math.min(-1.8, Math.max(gy + 0.75, cd.depthY + Math.sin(elapsed * 0.6 + i) * 0.28));
+      const dx = -Math.sin(a) * cd.rx * cd.speed;
+      const dz = Math.cos(a) * cd.rz * cd.speed;
+      eu.set(0, Math.atan2(dx, dz) + Math.sin(elapsed * 4 + i) * 0.04, 0);
+      sc.setScalar(cd.scale);
+      m4.compose(new THREE.Vector3(cx, cy, cz), qt.setFromEuler(eu), sc);
+      chonakMesh.setMatrixAt(i, m4);
+    }
+    chonakMesh.instanceMatrix.needsUpdate = true;
 
     // Update Variety C: Tight shimmering schools of tiny sardines
     for (let i = 0; i < sardineCount; i++) {
@@ -428,7 +576,7 @@ export function createUnderwaterLife({ patchProp }) {
     const tGround = miramarHeight(tx, tz);
     const ty = Math.min(-0.95, Math.max(tGround + 0.65, -2.0 + Math.sin(elapsed * 0.6) * 0.25));
     turtleRig.turtle.position.set(tx, ty, tz);
-    turtleRig.turtle.rotation.y = -ta;
+    turtleRig.turtle.rotation.y = -ta + Math.PI;
     const stroke = Math.sin(elapsed * 1.9);
     turtleRig.flipL.rotation.z = stroke * 0.42;
     turtleRig.flipR.rotation.z = -stroke * 0.42;

@@ -296,11 +296,15 @@ export class PlayerController {
     }
   }
 
-  engage() {
-    if (!this.enabled) return;
+  lockPointer() {
     if (!this.mobile && document.pointerLockElement !== this.domElement) {
       this.domElement.requestPointerLock?.();
     }
+  }
+
+  engage() {
+    if (!this.enabled) return;
+    this.lockPointer();
     if (this.mobile) {
       this.setMobileHudVisible(true);
     }

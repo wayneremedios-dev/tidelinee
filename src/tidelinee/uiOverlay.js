@@ -1,3 +1,5 @@
+import { GOAN_FISH_ROSTER, getFishIllustrationSVG } from './fishingGame.js';
+
 // Minimal glassmorphic Landing Overlay, Clean 2x2 Pause Menu, Goan SVG Logo,
 // Beach Guide Modal, Info Modal, Mobile Touch Action Pills & Music Mini-Player.
 
@@ -44,6 +46,11 @@ export function createUIOverlay({
   onMobileSkip,
   onMobileSwimInput,
   onExitMode,
+  onFishingStart,
+  onFishingEnd,
+  onFishingActionDown,
+  onFishingActionUp,
+  onFishingRelease,
 }) {
   const root = document.createElement('div');
   root.id = 'tidelinee-ui';
@@ -61,13 +68,14 @@ export function createUIOverlay({
       <div class="t-frameless">
         <div class="t-logo-wrap">${TIDELINEE_LOGO_SVG}</div>
         <h1 class="t-title">TIDELINEE</h1>
-        <p class="t-subtitle">Tidelinee Beach — inspired by Miramar Beach &amp; Promenade in Goa, India</p>
+        <p class="t-subtitle">Tidelinee Beach — inspired by Miramar Beach &amp; Promenade in Goa,&nbsp;India</p>
         <p class="t-mission">
           Walk Tidelinee Beach at golden hour, breathe with the tide, and clear shoreline litter along the way.
           A tiny mindful habit in real life protects our beaches and marine life for everyone.
         </p>
         <button id="t-start-btn" class="t-cta-btn" type="button">Explore Tidelinee Beach</button>
       </div>
+      <div class="t-landing-credit">Built by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a> — a solo developer passion project</div>
     </div>
 
     <div id="t-pause" class="t-landing is-hidden">
@@ -136,8 +144,9 @@ export function createUIOverlay({
           <h3 class="t-board-h3">Things to Do</h3>
           <ol class="t-board-list">
             <li><strong>Beach &amp; Sea Cleanup</strong> — Collect 10 coastal waste items along the shore and floating in the surf.</li>
-            <li><strong>Meditation by the Deck Chairs</strong> — Sit on a beach lounger or promenade bench to breathe with the tide.</li>
+            <li><strong>Go Fishing in the Bay</strong> — Walk up to the wooden canoe on the beach to paddle out and cast a line.</li>
             <li><strong>Swim with the Fish &amp; Find Treasures</strong> — Dive into deeper waters to explore Goan marine life and uncover 3 hidden sea-glass gems.</li>
+            <li><strong>Meditation by the Deck Chairs</strong> — Sit on a beach lounger or promenade bench to breathe with the tide.</li>
             <li><strong>Kick the Beach Balls &amp; Skip Stones</strong> — Play along the sandbar or skip stones across the waves.</li>
             <li><strong>Take in the Beauty of the Waves</strong> — Stroll the promenade, look through the scenic viewfinder, and unwind at golden hour.</li>
           </ol>
@@ -221,7 +230,15 @@ export function createUIOverlay({
       </div>
     </div>
 
+    <div id="t-fish-top-left" class="t-fish-top-left">
+      <button id="t-fish-journal-pill" class="t-pill t-pill-btn t-fish-journal-pill" type="button" title="Catch Journal (J)">
+        Catch Journal: <strong id="t-fish-journal-count">0</strong>/6 <kbd class="t-fish-kbd">J</kbd>
+      </button>
+      <button id="t-fish-tip-btn" class="t-pill t-pill-btn t-fish-help-btn" type="button" title="How to Fish (H)">?</button>
+    </div>
+
     <div id="t-hud-top" class="t-hud-top">
+      <button id="t-fish-end-btn" class="t-pill t-pill-btn t-fish-end-btn" type="button" title="End Fishing (Q)">End Fishing <kbd class="t-fish-kbd">Q</kbd></button>
       <label class="t-pill t-desktop-only" title="Render quality">
         <span class="t-pill-label">Quality</span>
         <select id="t-quality" class="t-select" aria-label="Render quality">
@@ -298,6 +315,91 @@ export function createUIOverlay({
         ? 'Left pad to walk (push rim to run) • Drag right to look'
         : 'WASD Walk &nbsp;•&nbsp; Hold Space / Shift Run &nbsp;•&nbsp; F Skip Stone &nbsp;•&nbsp; B Zen Sit'}
     </div>
+
+    <div id="t-fish-veil"></div>
+
+    <div id="t-fish-hud" class="t-fish-hud">
+      <div class="t-fish-center-bottom">
+        <div id="t-fish-ring-wrap" class="t-fish-ring-wrap">
+          <svg width="68" height="68" viewBox="0 0 68 68" aria-hidden="true">
+            <circle cx="34" cy="34" r="28" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5"/>
+            <circle id="t-fish-prog-arc" cx="34" cy="34" r="28" fill="none" stroke="#58d5b3" stroke-width="5"
+              stroke-linecap="round" stroke-dasharray="175.93" stroke-dashoffset="175.93" transform="rotate(-90 34 34)"/>
+            <circle cx="34" cy="34" r="19" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="4.5"/>
+            <circle id="t-fish-tens-arc" cx="34" cy="34" r="19" fill="none" stroke="#E5C287" stroke-width="4.5"
+              stroke-linecap="round" stroke-dasharray="119.38" stroke-dashoffset="119.38" transform="rotate(-90 34 34)"/>
+          </svg>
+        </div>
+        <div id="t-fish-aim-track" class="t-fish-aim-track"><div id="t-fish-aim-fill" class="t-fish-aim-fill"></div></div>
+        <div id="t-fish-prompt" class="t-fish-prompt">Hold Click to throw your line, then release</div>
+        <button id="t-fish-mob-btn" class="t-fish-mob-btn" type="button">Hold to Throw</button>
+      </div>
+    </div>
+
+    <div id="t-fish-confirm-modal" class="t-landing t-modal-top is-hidden">
+      <div class="t-card t-info-card" style="max-width: 420px;">
+        <h2 class="t-pause-title" style="margin-bottom: 10px;">Head Out to Fish?</h2>
+        <p class="t-info-text" style="text-align: center; margin-bottom: 22px;">
+          Board the canoe and paddle out into the calm bay off Tidelinee Beach.
+        </p>
+        <div class="t-pause-row-btns" style="justify-content: center;">
+          <button id="t-fish-go-btn" class="t-btn" type="button">Go Fishing</button>
+          <button id="t-fish-stay-btn" class="t-btn t-btn-ghost" type="button">Stay on Shore</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="t-fish-tip-modal" class="t-landing t-modal-top is-hidden">
+      <div class="t-card t-info-card" style="max-width: 500px;">
+        <h2 class="t-pause-title" style="margin-bottom: 12px;">How to Fish</h2>
+        <ol class="t-info-text" style="padding-left: 20px; margin-bottom: 10px;">
+          <li style="margin-bottom: 8px;"><strong>Throw the line:</strong> Hold down to aim how far to throw, then let go.</li>
+          <li style="margin-bottom: 8px;"><strong>Catch the bite:</strong> Watch the floating bobber. When it splashes hard, click/tap once right away.</li>
+          <li><strong>Pull it in:</strong> Hold to reel while calm—<strong>let go when the fish splashes &amp; the ring turns red</strong> so the line doesn’t snap.</li>
+        </ol>
+        <div class="t-tip-fish-grid">
+          ${GOAN_FISH_ROSTER.map((sp) => `
+            <div class="t-tip-fish-chip">
+              ${getFishIllustrationSVG(sp.id)}
+              <span>${sp.localName}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div style="text-align: center;">
+          <button id="t-fish-tip-ok" class="t-btn" type="button">Got it — Let’s Fish</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="t-fish-catch-modal" class="t-landing t-modal-top is-hidden">
+      <div class="t-card t-info-card" style="max-width: 500px;">
+        <div class="t-catch-header">
+          <div>
+            <div id="t-catch-tag" style="font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: #E5C287; margin-bottom: 4px;"></div>
+            <h2 id="t-catch-title" class="t-pause-title" style="margin: 0 0 2px; text-align: left;"></h2>
+            <p id="t-catch-sub" style="font-size: 0.88rem; color: rgba(246,232,208,0.82); margin: 0;"></p>
+            <p id="t-catch-sci" class="t-catch-sci"></p>
+          </div>
+          <div id="t-catch-art" class="t-catch-medallion"></div>
+        </div>
+        <p id="t-catch-fact" class="t-info-text" style="margin-bottom: 20px; text-align: left;"></p>
+        <div style="text-align: center;">
+          <button id="t-fish-release-btn" class="t-btn" type="button">Release Back to Sea</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="t-fish-journal-modal" class="t-landing t-modal-top is-hidden">
+      <div class="t-card t-info-card" style="max-width: 640px;">
+        <button id="t-journal-x" class="t-modal-x" type="button" aria-label="Close">&times;</button>
+        <h2 class="t-pause-title" style="margin-bottom: 4px;">Goan Catch Journal</h2>
+        <p id="t-journal-sub" style="font-size: 0.82rem; color: rgba(246,232,208,0.72); margin: 0;">0 / 6 Species Caught</p>
+        <div id="t-journal-list" class="t-journal-list"></div>
+        <div style="text-align: center; margin-top: 16px;">
+          <button id="t-journal-close" class="t-btn" type="button">Back to Boat</button>
+        </div>
+      </div>
+    </div>
   `;
 
   document.body.appendChild(root);
@@ -364,6 +466,43 @@ export function createUIOverlay({
   const volMusic = root.querySelector('#t-vol-music');
   const volOcean = root.querySelector('#t-vol-ocean');
 
+  const hudLeft = root.querySelector('#t-hud-left');
+  const fishVeil = root.querySelector('#t-fish-veil');
+  const fishHud = root.querySelector('#t-fish-hud');
+  const fishTopLeft = root.querySelector('#t-fish-top-left');
+  const fishJournalPill = root.querySelector('#t-fish-journal-pill');
+  const fishJournalCount = root.querySelector('#t-fish-journal-count');
+  const fishTipBtn = root.querySelector('#t-fish-tip-btn');
+  const fishEndBtn = root.querySelector('#t-fish-end-btn');
+  const fishPrompt = root.querySelector('#t-fish-prompt');
+  const fishAimTrack = root.querySelector('#t-fish-aim-track');
+  const fishAimFill = root.querySelector('#t-fish-aim-fill');
+  const fishRingWrap = root.querySelector('#t-fish-ring-wrap');
+  const fishProgArc = root.querySelector('#t-fish-prog-arc');
+  const fishTensArc = root.querySelector('#t-fish-tens-arc');
+  const fishMobBtn = root.querySelector('#t-fish-mob-btn');
+  const fishConfirmModal = root.querySelector('#t-fish-confirm-modal');
+  const fishGoBtn = root.querySelector('#t-fish-go-btn');
+  const fishStayBtn = root.querySelector('#t-fish-stay-btn');
+  const fishTipModal = root.querySelector('#t-fish-tip-modal');
+  const fishTipOk = root.querySelector('#t-fish-tip-ok');
+  const fishCatchModal = root.querySelector('#t-fish-catch-modal');
+  const catchTag = root.querySelector('#t-catch-tag');
+  const catchTitle = root.querySelector('#t-catch-title');
+  const catchSub = root.querySelector('#t-catch-sub');
+  const catchSci = root.querySelector('#t-catch-sci');
+  const catchArt = root.querySelector('#t-catch-art');
+  const catchFact = root.querySelector('#t-catch-fact');
+  const fishReleaseBtn = root.querySelector('#t-fish-release-btn');
+  const fishJournalModal = root.querySelector('#t-fish-journal-modal');
+  const journalList = root.querySelector('#t-journal-list');
+  const journalSub = root.querySelector('#t-journal-sub');
+  const journalX = root.querySelector('#t-journal-x');
+  const journalClose = root.querySelector('#t-journal-close');
+  let latestCaughtIds = [];
+  let latestBestWeights = {};
+  let fishingModeActive = false;
+
   qualitySel.value = defaultQuality;
   pauseQualitySel.value = defaultQuality;
 
@@ -428,13 +567,21 @@ export function createUIOverlay({
     }
   }
 
+  function isFishingModalOpen() {
+    return !fishConfirmModal.classList.contains('is-hidden')
+      || !fishTipModal.classList.contains('is-hidden')
+      || !fishCatchModal.classList.contains('is-hidden')
+      || !fishJournalModal.classList.contains('is-hidden');
+  }
+
   function isMenuOpen() {
     return !landing.classList.contains('is-hidden')
       || !pauseMenu.classList.contains('is-hidden')
       || !guideModal.classList.contains('is-hidden')
       || !infoModal.classList.contains('is-hidden')
       || !glassRewardModal.classList.contains('is-hidden')
-      || !finaleModal.classList.contains('is-hidden');
+      || !finaleModal.classList.contains('is-hidden')
+      || isFishingModalOpen();
   }
 
   function openBeachGuide() {
@@ -457,8 +604,16 @@ export function createUIOverlay({
     }
   }
 
-  function setMobileContext({ primaryLabel = null, canSkip = false, isSwimming = false, surface = '', exitLabel = null }) {
+  function setMobileContext({ primaryLabel = null, canSkip = false, isSwimming = false, surface = '', exitLabel = null, isFishing = false }) {
     if (!mobile) return;
+    if (isFishing) {
+      mobPrimary.classList.add('is-hidden');
+      mobSkip.classList.add('is-hidden');
+      mobSwimRow.classList.add('is-hidden');
+      mobExitBtn.classList.remove('is-visible');
+      arrowPad.classList.toggle('is-visible', arrowPadEnabled && !isMenuOpen());
+      return;
+    }
     if (primaryLabel) {
       mobPrimary.textContent = primaryLabel;
       mobPrimary.classList.remove('is-hidden');
@@ -662,10 +817,173 @@ export function createUIOverlay({
     bindArr('#t-arr-down', 0, -1);
   }
 
+  function openFishingConfirm() {
+    document.exitPointerLock?.();
+    promptEl.classList.remove('is-visible');
+    fishConfirmModal.classList.remove('is-hidden');
+  }
+
+  function closeFishingModals() {
+    fishConfirmModal.classList.add('is-hidden');
+    fishTipModal.classList.add('is-hidden');
+    fishCatchModal.classList.add('is-hidden');
+    fishJournalModal.classList.add('is-hidden');
+  }
+
+  function setFishingVeil(opacity) {
+    fishVeil.style.opacity = String(Math.max(0, Math.min(1, opacity)));
+  }
+
+  function setFishingActive(on, { caughtIds = [], bestWeights = {}, showFirstTip = false } = {}) {
+    fishingModeActive = on;
+    latestCaughtIds = caughtIds;
+    latestBestWeights = bestWeights;
+    fishHud.classList.toggle('is-active', on);
+    fishTopLeft.classList.toggle('is-active', on);
+    fishEndBtn.classList.toggle('is-active', on);
+    hudLeft.style.display = on ? 'none' : '';
+    fishJournalCount.textContent = String(caughtIds.length);
+    if (on) {
+      hint.classList.remove('is-visible');
+      promptEl.classList.remove('is-visible');
+      if (showFirstTip) {
+        document.exitPointerLock?.();
+        fishTipModal.classList.remove('is-hidden');
+      }
+    } else {
+      closeFishingModals();
+    }
+  }
+
+  function updateFishingState({ phase, prompt, mobLabel, progress = 0, tension = 0, aimPower = 0, fighting = false }) {
+    fishPrompt.textContent = prompt || '';
+    fishAimTrack.classList.toggle('is-visible', phase === 'AIMING');
+    fishAimFill.style.width = `${(aimPower * 100).toFixed(1)}%`;
+
+    const showRing = phase === 'REELING' || phase === 'BITE';
+    fishRingWrap.classList.toggle('is-visible', showRing);
+    if (showRing) {
+      const pCirc = 175.93;
+      const tCirc = 119.38;
+      fishProgArc.style.strokeDashoffset = String(pCirc * (1 - Math.min(1, Math.max(0, progress))));
+      fishTensArc.style.strokeDashoffset = String(tCirc * (1 - Math.min(1, Math.max(0, tension))));
+      fishTensArc.style.stroke = tension > 0.72 || fighting
+        ? '#ef4444'
+        : tension > 0.45 ? '#f59e0b' : '#E5C287';
+    }
+
+    if (mobile) {
+      fishMobBtn.textContent = mobLabel || 'Hold to Throw';
+      fishMobBtn.classList.toggle('is-danger', Boolean(fighting));
+      fishMobBtn.style.display = (phase === 'SHOWCASE' || phase === 'RELEASE' || phase === 'CAUGHT') ? 'none' : '';
+    }
+  }
+
+  function showFishingCatch(catchData, totalCaughtCount, bestWeights = {}) {
+    latestCaughtIds = latestCaughtIds.slice();
+    latestBestWeights = bestWeights;
+    if (catchData.kind === 'fish') {
+      if (!latestCaughtIds.includes(catchData.spec.id)) latestCaughtIds.push(catchData.spec.id);
+      fishJournalCount.textContent = String(totalCaughtCount);
+      catchTag.textContent = `${catchData.spec.difficulty} • ${catchData.weight.toFixed(2)} kg`;
+      catchTitle.textContent = catchData.spec.localName;
+      catchSub.textContent = catchData.spec.englishName;
+      catchSci.textContent = catchData.spec.scientificName;
+      catchArt.innerHTML = getFishIllustrationSVG(catchData.spec.id);
+      catchFact.textContent = catchData.spec.fact;
+      fishReleaseBtn.textContent = 'Release Back to Sea';
+    } else {
+      catchTag.textContent = 'Ocean Cleanup Bonus';
+      catchTitle.textContent = 'Drifted Coastal Litter';
+      catchSub.textContent = 'Plastic Wrapper & Ghost-Net Scrap';
+      catchSci.textContent = '';
+      catchArt.innerHTML = getFishIllustrationSVG('litter');
+      catchFact.textContent = 'Even far from the beach, drifted plastic hides beneath the waves—removing it keeps Goa’s waters and seafood clean.';
+      fishReleaseBtn.textContent = 'Clear From Sea';
+    }
+    fishCatchModal.classList.remove('is-hidden');
+  }
+
+  function openFishingJournal(caughtIds = latestCaughtIds, bestWeights = latestBestWeights) {
+    if (!fishingModeActive) return;
+    latestCaughtIds = caughtIds;
+    latestBestWeights = bestWeights;
+    document.exitPointerLock?.();
+    journalSub.textContent = `${caughtIds.length} / ${GOAN_FISH_ROSTER.length} Species Caught`;
+    journalList.innerHTML = GOAN_FISH_ROSTER.map((sp) => {
+      const caught = caughtIds.includes(sp.id);
+      const best = bestWeights[sp.id];
+      return `
+        <div class="t-journal-item ${caught ? '' : 'is-locked'}">
+          <div class="t-journal-art">${getFishIllustrationSVG(sp.id)}</div>
+          <div class="t-journal-head">
+            <span class="t-journal-name">${caught ? sp.localName : '???'}</span>
+            <span class="t-journal-diff">${caught && best ? `Best: ${best.toFixed(2)} kg` : sp.difficulty}</span>
+          </div>
+          ${caught ? `<p class="t-journal-sci">${sp.englishName} • ${sp.scientificName}</p>` : ''}
+          <p class="t-journal-fact">${caught ? sp.fact : `Fish in the bay off Tidelinee Beach to discover this ${sp.difficulty.toLowerCase()} Goan species.`}</p>
+        </div>
+      `;
+    }).join('');
+    fishJournalModal.classList.remove('is-hidden');
+  }
+
+  function toggleFishingJournal(caughtIds = latestCaughtIds, bestWeights = latestBestWeights) {
+    if (!fishingModeActive) return;
+    if (fishJournalModal.classList.contains('is-hidden')) {
+      openFishingJournal(caughtIds, bestWeights);
+    } else {
+      fishJournalModal.classList.add('is-hidden');
+      onStart?.();
+    }
+  }
+
+  function toggleFishingTip() {
+    if (!fishingModeActive) return;
+    if (fishTipModal.classList.contains('is-hidden')) {
+      document.exitPointerLock?.();
+      fishTipModal.classList.remove('is-hidden');
+    } else {
+      fishTipModal.classList.add('is-hidden');
+      onStart?.();
+    }
+  }
+
+  fishGoBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    pauseMenu.classList.add('is-hidden');
+    closeFishingModals();
+    onFishingStart?.();
+  });
+  fishStayBtn.addEventListener('click', (e) => { e.stopPropagation(); closeFishingModals(); onStart?.(); });
+  fishTipOk.addEventListener('click', (e) => { e.stopPropagation(); fishTipModal.classList.add('is-hidden'); onStart?.(); });
+  fishTipBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFishingTip(); });
+  fishReleaseBtn.addEventListener('click', (e) => { e.stopPropagation(); fishCatchModal.classList.add('is-hidden'); onFishingRelease?.(); });
+  fishEndBtn.addEventListener('click', (e) => { e.stopPropagation(); onFishingEnd?.(); });
+  fishJournalPill.addEventListener('click', (e) => { e.stopPropagation(); openFishingJournal(); });
+  journalX.addEventListener('click', (e) => { e.stopPropagation(); fishJournalModal.classList.add('is-hidden'); onStart?.(); });
+  journalClose.addEventListener('click', (e) => { e.stopPropagation(); fishJournalModal.classList.add('is-hidden'); onStart?.(); });
+
+  if (mobile) {
+    fishMobBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); onFishingActionDown?.(); }, { passive: false });
+    fishMobBtn.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); onFishingActionUp?.(); }, { passive: false });
+    fishMobBtn.addEventListener('touchcancel', (e) => { e.preventDefault(); e.stopPropagation(); onFishingActionUp?.(); }, { passive: false });
+  }
+
   return {
     showLanding,
     hideLanding,
     isMenuOpen,
+    isFishingModalOpen,
+    openFishingConfirm,
+    closeFishingModals,
+    setFishingVeil,
+    setFishingActive,
+    updateFishingState,
+    showFishingCatch,
+    openFishingJournal,
+    toggleFishingJournal,
+    toggleFishingTip,
     isGuideOpen: () => !guideModal.classList.contains('is-hidden'),
     openBeachGuide,
     closeBeachGuide,

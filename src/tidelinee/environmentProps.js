@@ -291,7 +291,7 @@ function make3DCasuarinaCrownGeometry() {
 }
 
 // Weathered Goan wood plank texture with subtle faded coastal blue & ochre gunwale stripes
-function makeWeatheredWoodTexture() {
+export function makeWeatheredWoodTexture() {
   const w = 512, h = 256;
   const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
@@ -327,7 +327,7 @@ function makeWeatheredWoodTexture() {
 }
 
 // Smoothly lofted curved 4.8m Goan Rampon/Hodi canoe hull (hollow interior + upturned prows)
-function makeSculptedCanoeHullGeometry() {
+export function makeSculptedCanoeHullGeometry() {
   const stations = 24;
   const halfLen = 2.4;
   const profilePts = 11; // port gunwale -> keel -> starboard gunwale
@@ -1388,6 +1388,85 @@ export function buildEnvironmentProps({ patchProp, reflectionLayer = 1 }) {
   beachedCanoe.rotation.y = cn.yaw;
   beachedCanoe.rotation.z = -slopeTilt + 0.06; // settled naturally onto beach slope
   group.add(beachedCanoe);
+
+  // 2 weathered bamboo/wooden fishing rods leaning naturally against the canoe's starboard side
+  const rodWoodMat = new THREE.MeshStandardMaterial({ color: 0x8f6b43, roughness: 0.78 });
+  const rodGripMat = new THREE.MeshStandardMaterial({ color: 0x3f2d20, roughness: 0.88 });
+  const rodReelMat = new THREE.MeshStandardMaterial({ color: 0x9c8252, roughness: 0.45, metalness: 0.55 });
+  patchProp(rodWoodMat);
+  patchProp(rodGripMat);
+  patchProp(rodReelMat);
+  [
+    { z: -0.35, tiltZ: 0.34, tiltX: 0.06 },
+    { z: 0.25, tiltZ: 0.31, tiltX: -0.07 },
+  ].forEach((cfg) => {
+    const rod = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.022, 2.35, 7), rodWoodMat);
+    shaft.position.y = 1.15;
+    shaft.castShadow = false;
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.36, 8), rodGripMat);
+    grip.position.y = 0.22;
+    const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 8), rodReelMat);
+    reel.rotation.z = Math.PI * 0.5;
+    reel.position.set(0.04, 0.42, 0);
+    rod.add(shaft, grip, reel);
+    rod.position.set(0.68, 0.04, cfg.z);
+    rod.rotation.set(cfg.tiltX, 0, cfg.tiltZ);
+    beachedCanoe.add(rod);
+  });
+
+  // Small, tasteful coastal wooden sign beside the canoe bow: fish icon + GO FISHING
+  const signCanvas = makeCanvas(256, 128);
+  const sctx = signCanvas.getContext('2d');
+  sctx.fillStyle = '#3b291d';
+  sctx.fillRect(0, 0, 256, 128);
+  sctx.strokeStyle = '#5c412d';
+  sctx.lineWidth = 8;
+  sctx.strokeRect(6, 6, 244, 116);
+  // Minimal fish icon
+  sctx.fillStyle = '#f2e8d5';
+  sctx.beginPath();
+  sctx.ellipse(128, 42, 24, 11, 0, 0, Math.PI * 2);
+  sctx.fill();
+  sctx.beginPath();
+  sctx.moveTo(150, 42);
+  sctx.lineTo(168, 31);
+  sctx.lineTo(168, 53);
+  sctx.closePath();
+  sctx.fill();
+  sctx.fillStyle = '#3b291d';
+  sctx.beginPath();
+  sctx.arc(114, 40, 2.6, 0, Math.PI * 2);
+  sctx.fill();
+  // Crisp GO FISHING label
+  sctx.fillStyle = '#f6efe2';
+  sctx.font = 'bold 26px sans-serif';
+  sctx.textAlign = 'center';
+  sctx.textBaseline = 'middle';
+  sctx.fillText('GO FISHING', 128, 86);
+
+  const signTex = new THREE.CanvasTexture(signCanvas);
+  signTex.colorSpace = THREE.SRGBColorSpace;
+  const signBoardMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 });
+  const signPostMat = new THREE.MeshStandardMaterial({ color: 0x453022, roughness: 0.9 });
+  patchProp(signBoardMat);
+  patchProp(signPostMat);
+
+  const fishingSign = new THREE.Group();
+  const signPost = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.046, 0.86, 7), signPostMat);
+  signPost.position.set(0, 0.43, -0.025);
+  signPost.castShadow = false;
+  const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.38, 0.045), [
+    signPostMat, signPostMat, signPostMat, signPostMat, signBoardMat, signBoardMat,
+  ]);
+  signBoard.position.set(0, 1.02, 0);
+  signBoard.castShadow = false;
+  fishingSign.add(signPost, signBoard);
+  const signX = cn.x + 2.35;
+  const signZ = cn.z - 1.55;
+  fishingSign.position.set(signX, miramarHeight(signX, signZ) - 0.04, signZ);
+  fishingSign.rotation.y = -0.58;
+  group.add(fishingSign);
 
   const wb = MIRAMAR.wasteBin;
   const wasteBin = makeCoastalWasteBin(patchProp);

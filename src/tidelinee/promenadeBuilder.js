@@ -55,15 +55,16 @@ function makeSignboardTexture() {
 
   const items = [
     '1. Collect 10 coastal waste items (shore & surf)',
-    '2. Meditate on a beach lounger or bench',
+    '2. Go fishing in the bay from the beach canoe',
     '3. Swim deep to spot fish & 3 sea-glass gems',
-    '4. Kick beach balls & skip stones (F)',
-    '5. Unwind at the scenic viewfinder',
+    '4. Meditate on a beach lounger or bench',
+    '5. Kick beach balls & skip stones (F)',
+    '6. Unwind at the scenic viewfinder',
   ];
   ctx.fillStyle = '#2d3b45';
-  ctx.font = '14px system-ui, sans-serif';
+  ctx.font = '13.5px system-ui, sans-serif';
   items.forEach((line, idx) => {
-    ctx.fillText(line, 56, 230 + idx * 22);
+    ctx.fillText(line, 56, 224 + idx * 19.5);
   });
 
   const tex = new THREE.CanvasTexture(c);
