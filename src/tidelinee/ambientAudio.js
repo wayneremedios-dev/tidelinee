@@ -10,7 +10,9 @@ export class AmbientAudio {
     this.unlocked = false;
 
     this.oceanVolume = 0.65;
-    this.musicVolume = 0.32;
+    const isTouch = typeof window !== 'undefined'
+      && (window.matchMedia?.('(pointer: coarse)')?.matches || ('ontouchstart' in window));
+    this.musicVolume = isTouch ? 0.20 : 0.32;
     this.musicPlaying = true;
     this.trackIndex = 0;
 

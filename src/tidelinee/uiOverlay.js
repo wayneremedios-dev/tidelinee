@@ -304,7 +304,7 @@ export function createUIOverlay({
           <button id="t-music-next" class="t-m-btn" type="button" title="Next Track (N)">&#9654;&#10074;</button>
         </div>
         <div class="t-music-sliders">
-          <label class="t-slider-row"><span>Music</span><input id="t-vol-music" type="range" min="0" max="1" step="0.02" value="0.32"></label>
+          <label class="t-slider-row"><span>Music</span><input id="t-vol-music" type="range" min="0" max="1" step="0.02" value="${mobile ? '0.20' : '0.32'}"></label>
           <label class="t-slider-row"><span>Ocean</span><input id="t-vol-ocean" type="range" min="0" max="1" step="0.02" value="0.65"></label>
         </div>
       </div>
@@ -530,6 +530,7 @@ export function createUIOverlay({
     }
     hint.classList.remove('is-visible');
     promptEl.classList.remove('is-visible');
+    syncFishingHudOverlayState?.();
   }
 
   function startHintFadeTimer() {
@@ -565,6 +566,7 @@ export function createUIOverlay({
         }, 5000);
       }
     }
+    syncFishingHudOverlayState?.();
   }
 
   function isFishingModalOpen() {
@@ -733,12 +735,14 @@ export function createUIOverlay({
     promptEl.classList.remove('is-visible');
     pauseMenu.classList.add('is-hidden');
     infoModal.classList.remove('is-hidden');
+    syncFishingHudOverlayState();
   };
   const closeInfo = (e) => {
     e.stopPropagation();
     infoModal.classList.add('is-hidden');
     if (started) pauseMenu.classList.remove('is-hidden');
     else landing.classList.remove('is-hidden');
+    syncFishingHudOverlayState();
   };
   infoBtn.addEventListener('click', openInfo);
   infoPauseBtn.addEventListener('click', openInfo);
@@ -772,8 +776,8 @@ export function createUIOverlay({
   pauseBtn.addEventListener('click', togglePause);
   mobMenuBtn.addEventListener('click', togglePause);
 
-  mobMusicBtn.addEventListener('click', (e) => { e.stopPropagation(); musicPlayer.classList.toggle('is-collapsed'); });
-  musicCollapse.addEventListener('click', (e) => { e.stopPropagation(); musicPlayer.classList.toggle('is-collapsed'); });
+  mobMusicBtn.addEventListener('click', (e) => { e.stopPropagation(); musicPlayer.classList.toggle('is-collapsed'); syncFishingHudOverlayState(); });
+  musicCollapse.addEventListener('click', (e) => { e.stopPropagation(); musicPlayer.classList.toggle('is-collapsed'); syncFishingHudOverlayState(); });
   musicPlayBtn.addEventListener('click', (e) => { e.stopPropagation(); setMusicState(onMusicToggle?.()); });
   musicNextBtn.addEventListener('click', (e) => { e.stopPropagation(); setMusicState(true, onMusicNext?.()); });
   volMusic.addEventListener('input', (e) => { e.stopPropagation(); onMusicVolume?.(parseFloat(volMusic.value)); });
@@ -817,10 +821,17 @@ export function createUIOverlay({
     bindArr('#t-arr-down', 0, -1);
   }
 
+  function syncFishingHudOverlayState() {
+    const modalOpen = isMenuOpen() || (mobile && !musicPlayer.classList.contains('is-collapsed'));
+    fishHud.classList.toggle('is-modal-open', fishingModeActive && modalOpen);
+    fishEndBtn.classList.toggle('is-modal-open', fishingModeActive && modalOpen);
+  }
+
   function openFishingConfirm() {
     document.exitPointerLock?.();
     promptEl.classList.remove('is-visible');
     fishConfirmModal.classList.remove('is-hidden');
+    syncFishingHudOverlayState();
   }
 
   function closeFishingModals() {
@@ -828,6 +839,7 @@ export function createUIOverlay({
     fishTipModal.classList.add('is-hidden');
     fishCatchModal.classList.add('is-hidden');
     fishJournalModal.classList.add('is-hidden');
+    syncFishingHudOverlayState();
   }
 
   function setFishingVeil(opacity) {
@@ -853,6 +865,7 @@ export function createUIOverlay({
     } else {
       closeFishingModals();
     }
+    syncFishingHudOverlayState();
   }
 
   function updateFishingState({ phase, prompt, mobLabel, progress = 0, tension = 0, aimPower = 0, fighting = false }) {
@@ -902,6 +915,7 @@ export function createUIOverlay({
       fishReleaseBtn.textContent = 'Clear From Sea';
     }
     fishCatchModal.classList.remove('is-hidden');
+    syncFishingHudOverlayState();
   }
 
   function openFishingJournal(caughtIds = latestCaughtIds, bestWeights = latestBestWeights) {
@@ -926,6 +940,7 @@ export function createUIOverlay({
       `;
     }).join('');
     fishJournalModal.classList.remove('is-hidden');
+    syncFishingHudOverlayState();
   }
 
   function toggleFishingJournal(caughtIds = latestCaughtIds, bestWeights = latestBestWeights) {
@@ -934,6 +949,7 @@ export function createUIOverlay({
       openFishingJournal(caughtIds, bestWeights);
     } else {
       fishJournalModal.classList.add('is-hidden');
+      syncFishingHudOverlayState();
       onStart?.();
     }
   }
@@ -943,8 +959,10 @@ export function createUIOverlay({
     if (fishTipModal.classList.contains('is-hidden')) {
       document.exitPointerLock?.();
       fishTipModal.classList.remove('is-hidden');
+      syncFishingHudOverlayState();
     } else {
       fishTipModal.classList.add('is-hidden');
+      syncFishingHudOverlayState();
       onStart?.();
     }
   }
@@ -956,13 +974,13 @@ export function createUIOverlay({
     onFishingStart?.();
   });
   fishStayBtn.addEventListener('click', (e) => { e.stopPropagation(); closeFishingModals(); onStart?.(); });
-  fishTipOk.addEventListener('click', (e) => { e.stopPropagation(); fishTipModal.classList.add('is-hidden'); onStart?.(); });
+  fishTipOk.addEventListener('click', (e) => { e.stopPropagation(); fishTipModal.classList.add('is-hidden'); syncFishingHudOverlayState(); onStart?.(); });
   fishTipBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFishingTip(); });
-  fishReleaseBtn.addEventListener('click', (e) => { e.stopPropagation(); fishCatchModal.classList.add('is-hidden'); onFishingRelease?.(); });
+  fishReleaseBtn.addEventListener('click', (e) => { e.stopPropagation(); fishCatchModal.classList.add('is-hidden'); syncFishingHudOverlayState(); onFishingRelease?.(); });
   fishEndBtn.addEventListener('click', (e) => { e.stopPropagation(); onFishingEnd?.(); });
   fishJournalPill.addEventListener('click', (e) => { e.stopPropagation(); openFishingJournal(); });
-  journalX.addEventListener('click', (e) => { e.stopPropagation(); fishJournalModal.classList.add('is-hidden'); onStart?.(); });
-  journalClose.addEventListener('click', (e) => { e.stopPropagation(); fishJournalModal.classList.add('is-hidden'); onStart?.(); });
+  journalX.addEventListener('click', (e) => { e.stopPropagation(); fishJournalModal.classList.add('is-hidden'); syncFishingHudOverlayState(); onStart?.(); });
+  journalClose.addEventListener('click', (e) => { e.stopPropagation(); fishJournalModal.classList.add('is-hidden'); syncFishingHudOverlayState(); onStart?.(); });
 
   if (mobile) {
     fishMobBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); onFishingActionDown?.(); }, { passive: false });

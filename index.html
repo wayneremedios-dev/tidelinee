@@ -521,6 +521,41 @@
       .t-board-inner { padding: 20px 18px max(20px, env(safe-area-inset-bottom)); }
       .t-board-list { font-size: 13.5px; line-height: 1.5; }
       .t-grid-btn, .t-btn, .t-board-close-pill { min-height: 44px; }
+      .t-modal-top {
+        background: rgba(10, 12, 15, 0.72);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      }
+      #t-fish-journal-modal .t-card,
+      #t-fish-tip-modal .t-card,
+      #t-fish-catch-modal .t-card,
+      #t-fish-confirm-modal .t-card {
+        background: rgba(22, 19, 16, 0.90);
+        backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      }
+      #t-fish-tip-modal .t-info-card {
+        max-height: 90dvh; padding: 18px 16px 20px;
+      }
+      #t-fish-tip-modal .t-pause-title {
+        font-size: 1.35rem; margin-bottom: 8px !important;
+      }
+      #t-fish-tip-modal ol.t-info-text {
+        font-size: 0.82rem; line-height: 1.42; margin-bottom: 8px !important;
+      }
+      #t-fish-tip-modal ol.t-info-text li {
+        margin-bottom: 5px !important;
+      }
+      #t-fish-tip-modal .t-tip-fish-grid {
+        gap: 6px; margin: 10px 0 12px;
+      }
+      #t-fish-tip-modal .t-tip-fish-chip {
+        padding: 5px 4px 6px;
+      }
+      #t-fish-tip-modal .t-tip-fish-chip svg {
+        width: 56px; height: 28px; margin-bottom: 2px;
+      }
+      #t-fish-tip-modal .t-btn {
+        min-height: 42px; padding: 9px 22px; margin-top: 2px;
+      }
     }
     .mobile .t-music-player {
       top: 56px; bottom: auto; right: 14px;
@@ -536,8 +571,13 @@
     }
     .t-fish-hud {
       position: fixed; inset: 0; pointer-events: none; z-index: 26; display: none;
+      transition: opacity 0.16s ease;
     }
     .t-fish-hud.is-active { display: block; }
+    .t-fish-hud.is-modal-open {
+      visibility: hidden; opacity: 0; pointer-events: none;
+    }
+    .t-fish-hud.is-modal-open .t-fish-mob-btn { pointer-events: none; }
     .t-fish-top-left {
       position: fixed; top: 14px; left: 14px; z-index: 36; display: none; align-items: center; gap: 8px;
       pointer-events: auto;
@@ -557,6 +597,10 @@
       display: none;
     }
     .t-fish-end-btn.is-active { display: inline-flex; }
+    .mobile .t-fish-end-btn {
+      position: fixed; top: 58px; right: 14px; z-index: 35; padding: 6px 12px; font-size: 12px;
+    }
+    .mobile .t-fish-end-btn.is-modal-open { display: none !important; }
     .t-fish-center-bottom {
       position: fixed; bottom: max(26px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
       display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none;
