@@ -176,7 +176,7 @@ export function createUIOverlay({
         <hr class="t-info-divider" />
         <h3 class="t-info-heading">About the Project</h3>
         <p class="t-info-text">
-          Built by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a> as a solo developer passion project. Inspired by modern interactive worlds, I wanted to explore what’s possible in a browser using open-source software and today’s AI-assisted development landscape—sharpening my skills while crafting something calm, interactive, fun, and educational. Hope you enjoy your time by the tide.
+          Built by <a href="https://wayneremedios.com" target="_blank" rel="noopener noreferrer">Wayne Remedios</a> as a solo developer passion project. Inspired by modern interactive worlds, I wanted to explore what’s possible in a browser using open-source software and today’s software development landscape—sharpening my skills while crafting something calm, interactive, fun, and educational. Hope you enjoy your time by the tide.
         </p>
 
         <hr class="t-info-divider" />
@@ -185,7 +185,7 @@ export function createUIOverlay({
           <strong>Ocean &amp; Rendering Core:</strong> Built on <strong>Three.js / WebGL2</strong>, adapting the open-source <a href="https://github.com/Humpalumps/Ultra-Water" target="_blank" rel="noopener noreferrer">Ultra-Water</a> ocean simulation by Humpalumps (MIT License).
         </p>
         <p class="t-info-text" style="font-size: 0.84rem; margin-bottom: 0;">
-          <strong>World &amp; Audio:</strong> Procedurally generated 3D coastal geometry, instanced foliage &amp; marine life, procedural PBR textures, and real-time Web Audio API soundscapes—built with AI-assisted engineering and hosted on Cloudflare Pages.
+          <strong>World &amp; Audio:</strong> Procedurally generated 3D coastal geometry, instanced foliage &amp; marine life, procedural PBR textures, and real-time Web Audio API soundscapes, hosted on Cloudflare Pages.
         </p>
 
         ${ENABLE_SUPPORT_LINK ? `
